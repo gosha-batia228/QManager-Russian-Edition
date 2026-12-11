@@ -1,20 +1,20 @@
 #!/bin/bash
-# ==============================================================================
-# QManager — Installer Bootstrap for RM520N-GL
+# ========================================================================================
+# QManager Russian Edition для Quectel RM520N-GL
 # Quectel Modem Manager
 # https://github.com/dr-dolomite/QManager-RM520N
 #
 # Usage (use whichever downloader your modem has — curl or wget both work):
 #   curl -fsSL -o /tmp/qmanager-installer.sh \
-#     https://github.com/dr-dolomite/QManager-RM520N/raw/refs/heads/main/qmanager-installer.sh && \
+#     https://github.com/gosha-batia228/QManager-Russian-Edition/raw/refs/heads/eu-edition/qmanager-installer.sh && \
 #     bash /tmp/qmanager-installer.sh
 #
 # Environment variables:
 #   QMANAGER_VERSION  Pin a specific release version (default: latest including pre-releases)
 #   QMANAGER_REPO     Override the GitHub repo to install from
-#                     (default: dr-dolomite/QManager-RM520N)
+#                     (default: gosha-batia228/QManager-Russian-Edition)
 #
-# ==============================================================================
+# ========================================================================================
 
 # --- Configuration -----------------------------------------------------------
 
@@ -61,13 +61,13 @@ die() {
 # --- Checks ------------------------------------------------------------------
 
 check_root() {
-    [ "$(id -u)" -eq 0 ] || die "This script must be run as root"
+    [ "$(id -u)" -eq 0 ] || die "Этот скрипт необходимо запускать от имени root"
 }
 
 check_platform() {
     # RM520N-GL runs SDXLEMUR kernel on ARMv7l
     if [ ! -d /usrdata ]; then
-        die "RM520N-GL platform not detected (/usrdata missing)"
+        die "Платформа RM520N-GL не обнаружена (отсутствует /usrdata)"
     fi
 }
 
@@ -140,9 +140,9 @@ fetch_release_info() {
     [ -n "$RELEASE_TAG" ]
 }
 
-# ==============================================================================
+# ========================================================================================
 # Option 1 — Install
-# ==============================================================================
+# ========================================================================================
 
 do_install() {
     check_root
@@ -150,29 +150,29 @@ do_install() {
 
     printf "\n"
     if is_installed; then
-        warn "QManager is already installed. This will upgrade it."
-        printf "\n  Continue? [y/N] "
+        warn "QManager уже установлен. Будет выполнено обновление."
+        printf "\n  Продолжить? [y/N] (д — да, н — нет) "
         read -r ans
-        case "$ans" in y|Y|yes|YES) ;; *) printf "\n  Aborted.\n\n"; return ;; esac
+        case "$ans" in y|Y|yes|YES|д|Д|да|Да|ДА) ;; *) printf "\n  Операция отменена.\n\n"; return ;; esac
     fi
 
     # Resolve release version
-    step "Checking latest release..."
+    step "Проверка доступной версии..."
     RELEASE_TAG=""
 
     if [ -n "${QMANAGER_VERSION:-}" ]; then
-        info "Pinned version: $QMANAGER_VERSION"
+        info "Выбранная версия: $QMANAGER_VERSION"
         if ! fetch_release_info "${GITHUB_API}/tags/${QMANAGER_VERSION}"; then
-            die "Release $QMANAGER_VERSION not found on GitHub"
+            die "Версия $QMANAGER_VERSION не найдена на GitHub"
         fi
     else
         # Fetch all releases (includes pre-releases) — latest first
         if ! fetch_release_info "${GITHUB_API}?per_page=1"; then
-            die "Could not fetch latest release from GitHub. Check your internet connection."
+            die "Не удалось получить сведения о последней версии с GitHub. Проверьте подключение к интернету."
         fi
     fi
 
-    info "Release: $RELEASE_TAG"
+    info "Версия: $RELEASE_TAG"
 
     # Construct download URLs
     local base_url="https://github.com/${GITHUB_REPO}/releases/download/${RELEASE_TAG}"
@@ -180,19 +180,19 @@ do_install() {
     local checksum_url="${base_url}/sha256sum.txt"
 
     # Download tarball
-    step "Downloading QManager ${RELEASE_TAG}..."
+    step "Загрузка QManager Russian Edition ${RELEASE_TAG}..."
     printf "     %s\n" "$tarball_url"
 
     rm -f "$ARCHIVE_PATH"
     if ! download_file "$tarball_url" "$ARCHIVE_PATH"; then
         printf "\n"
-        die "Download failed. Check your internet connection."
+        die "Не удалось скачать файл. Проверьте подключение к интернету."
     fi
-    [ -f "$ARCHIVE_PATH" ] || die "Download failed — archive not found"
+    [ -f "$ARCHIVE_PATH" ] || die "Ошибка загрузки — архив не найден"
 
     local size
     size=$(du -k "$ARCHIVE_PATH" 2>/dev/null | awk '{print $1 "K"}')
-    info "Downloaded qmanager.tar.gz ($size)"
+    info "Архив qmanager.tar.gz скачан ($size)"
 
     # Download and verify checksum
     rm -f "$CHECKSUM_PATH"
@@ -203,48 +203,48 @@ do_install() {
 
         if [ -z "$actual_sha256" ]; then
             rm -f "$ARCHIVE_PATH" "$CHECKSUM_PATH"
-            die "sha256sum not available — refusing to install an unverified archive"
+            die "Утилита sha256sum недоступна — установка непроверенного архива запрещена"
         elif [ "$actual_sha256" != "$expected_sha256" ]; then
-            err "SHA-256 mismatch!"
-            err "  Expected: $expected_sha256"
-            err "  Got:      $actual_sha256"
+            err "Контрольные суммы SHA-256 не совпадают!"
+            err "  Ожидалось: $expected_sha256"
+            err "  Получено:  $actual_sha256"
             rm -f "$ARCHIVE_PATH" "$CHECKSUM_PATH"
-            die "Archive integrity check failed — download may be corrupt or tampered"
+            die "Проверка целостности не пройдена — архив может быть повреждён или изменён"
         else
-            info "SHA-256 verified"
+            info "Контрольная сумма SHA-256 проверена"
         fi
     else
         rm -f "$ARCHIVE_PATH" "$CHECKSUM_PATH"
-        die "Checksum file not available — refusing to install an unverified archive"
+        die "Файл контрольной суммы недоступен — установка непроверенного архива запрещена"
     fi
     rm -f "$CHECKSUM_PATH"
 
     # Extract
-    step "Extracting archive..."
+    step "Распаковка архива..."
     rm -rf "$EXTRACT_DIR"
-    tar xzf "$ARCHIVE_PATH" -C /tmp/ 2>/dev/null || die "Extraction failed — archive may be corrupt"
-    [ -d "$EXTRACT_DIR" ] || die "Extraction failed — $EXTRACT_DIR not found"
-    info "Extracted to $EXTRACT_DIR"
+    tar xzf "$ARCHIVE_PATH" -C /tmp/ 2>/dev/null || die "Ошибка распаковки — архив может быть повреждён"
+    [ -d "$EXTRACT_DIR" ] || die "Ошибка распаковки — каталог $EXTRACT_DIR не найден"
+    info "Архив распакован в $EXTRACT_DIR"
 
     # Run install_rm520n.sh from the archive
-    step "Running QManager installer..."
+    step "Запуск установки QManager Russian Edition..."
     printf "\n"
     if [ -f "$EXTRACT_DIR/install_rm520n.sh" ]; then
         chmod +x "$EXTRACT_DIR/install_rm520n.sh"
         bash "$EXTRACT_DIR/install_rm520n.sh"
     else
-        die "install_rm520n.sh not found inside archive"
+        die "Скрипт install_rm520n.sh не найден в архиве"
     fi
 
     # Cleanup
-    step "Cleaning up..."
+    step "Очистка временных файлов..."
     rm -f "$ARCHIVE_PATH"
-    info "Temporary files removed"
+    info "Временные файлы удалены"
 }
 
-# ==============================================================================
+# ========================================================================================
 # Option 2 — Uninstall
-# ==============================================================================
+# ========================================================================================
 
 do_uninstall() {
     check_root
@@ -252,102 +252,102 @@ do_uninstall() {
 
     printf "\n"
     if ! is_installed; then
-        warn "QManager does not appear to be installed."
-        printf "\n  Continue anyway? [y/N] "
+        warn "Похоже, QManager не установлен."
+        printf "\n  Всё равно продолжить? [y/N] (д — да, н — нет) "
         read -r ans
-        case "$ans" in y|Y|yes|YES) ;; *) printf "\n  Aborted.\n\n"; return ;; esac
+        case "$ans" in y|Y|yes|YES|д|Д|да|Да|ДА) ;; *) printf "\n  Операция отменена.\n\n"; return ;; esac
     fi
 
     if [ -f "$EXTRACT_DIR/uninstall_rm520n.sh" ]; then
-        step "Running QManager uninstaller..."
+        step "Запуск удаления QManager..."
         printf "\n"
         bash "$EXTRACT_DIR/uninstall_rm520n.sh"
     else
-        warn "Uninstall script not found at $EXTRACT_DIR/uninstall_rm520n.sh"
-        warn "If you installed from a previous release, SSH in and run:"
+        warn "Скрипт удаления не найден: $EXTRACT_DIR/uninstall_rm520n.sh"
+        warn "Если установлена предыдущая версия, подключитесь по SSH и выполните:"
         printf "\n     bash /tmp/qmanager_install/uninstall_rm520n.sh\n\n"
     fi
 }
 
-# ==============================================================================
+# ========================================================================================
 # Option 3 — Download Only
-# ==============================================================================
+# ========================================================================================
 
 do_download_only() {
     printf "\n"
 
     # Resolve release version
-    step "Checking latest release..."
+    step "Проверка доступной версии..."
     RELEASE_TAG=""
 
     if [ -n "${QMANAGER_VERSION:-}" ]; then
-        info "Pinned version: $QMANAGER_VERSION"
+        info "Выбранная версия: $QMANAGER_VERSION"
         if ! fetch_release_info "${GITHUB_API}/tags/${QMANAGER_VERSION}"; then
-            die "Release $QMANAGER_VERSION not found on GitHub"
+            die "Версия $QMANAGER_VERSION не найдена на GitHub"
         fi
     else
         if ! fetch_release_info "${GITHUB_API}?per_page=1"; then
-            die "Could not fetch latest release from GitHub. Check your internet connection."
+            die "Не удалось получить сведения о последней версии с GitHub. Проверьте подключение к интернету."
         fi
     fi
 
     local tarball_url="https://github.com/${GITHUB_REPO}/releases/download/${RELEASE_TAG}/qmanager.tar.gz"
 
-    step "Downloading QManager ${RELEASE_TAG}..."
+    step "Загрузка QManager Russian Edition ${RELEASE_TAG}..."
     printf "     %s\n" "$tarball_url"
 
     rm -f "$ARCHIVE_PATH"
     if ! download_file "$tarball_url" "$ARCHIVE_PATH"; then
         printf "\n"
-        die "Download failed. Check your internet connection."
+        die "Не удалось скачать файл. Проверьте подключение к интернету."
     fi
 
     if [ -f "$ARCHIVE_PATH" ]; then
         local size
         size=$(du -k "$ARCHIVE_PATH" 2>/dev/null | awk '{print $1 "K"}')
-        info "Downloaded to $ARCHIVE_PATH ($size)"
+        info "Файл скачан в $ARCHIVE_PATH ($size)"
         printf "\n"
-        printf "  To install later:\n\n"
+        printf "  Для установки позже:\n\n"
         printf "     cd /tmp && tar xzf qmanager.tar.gz\n"
         printf "     cd qmanager_install && bash install_rm520n.sh\n\n"
     else
-        die "Download failed"
+        die "Ошибка загрузки"
     fi
 }
 
-# ==============================================================================
+# ========================================================================================
 # Menu
-# ==============================================================================
+# ========================================================================================
 
 show_menu() {
     clear 2>/dev/null || true
     printf "\n"
-    printf "  ${CYAN}==========================================${NC}\n"
-    printf "  ${BOLD}       QManager — Setup Wizard${NC}\n"
-    printf "  ${DIM}   Quectel RM520N-GL Modem Manager${NC}\n"
-    printf "  ${CYAN}==========================================${NC}\n"
+    printf "  ${CYAN}====================================================${NC}\n"
+    printf "  ${BOLD} QManager Russian Edition для Quectel RM520N-GL${NC}\n"
+    printf "  ${DIM}            Мастер установки${NC}\n"
+    printf "  ${CYAN}====================================================${NC}\n"
     printf "\n"
 
     # Show install status
     if is_installed; then
-        printf "  Status: ${GREEN}Installed${NC}\n"
+        printf "  Состояние: ${GREEN}Установлен${NC}\n"
     else
-        printf "  Status: ${DIM}Not installed${NC}\n"
+        printf "  Состояние: ${DIM}Не установлен${NC}\n"
     fi
     printf "\n"
 
-    printf "  ${BOLD}[1]${NC}  Install QManager\n"
-    printf "  ${BOLD}[2]${NC}  Uninstall QManager\n"
-    printf "  ${BOLD}[3]${NC}  Download Only\n"
+    printf "  ${BOLD}[1]${NC}  Установить / обновить QManager\n"
+    printf "  ${BOLD}[2]${NC}  Удалить QManager\n"
+    printf "  ${BOLD}[3]${NC}  Только скачать\n"
     printf "\n"
-    printf "  ${DIM}[0]  Exit${NC}\n"
+    printf "  ${DIM}[0]  Выход${NC}\n"
     printf "\n"
-    printf "  Select an option: "
+    printf "  Выберите действие: "
 }
 
-# ==============================================================================
+# ========================================================================================
 # Entrypoint
-# ==============================================================================
+# ========================================================================================
 
 main() {
     show_menu
@@ -357,10 +357,10 @@ main() {
         1) do_install ;;
         2) do_uninstall ;;
         3) do_download_only ;;
-        0) printf "\n  Goodbye.\n\n"; exit 0 ;;
+        0) printf "\n  До свидания.\n\n"; exit 0 ;;
         *)
             printf "\n"
-            err "Invalid option: $choice"
+            err "Неверный пункт меню: $choice"
             printf "\n"
             exit 1
             ;;
