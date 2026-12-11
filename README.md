@@ -116,7 +116,7 @@ SimpleAdmin и RGMII Toolkit предварительно устанавлива
 ```sh
 curl -fsSL -o /tmp/qmanager-installer.sh \
   https://raw.githubusercontent.com/gosha-batia228/QManager-Russian-Edition/5c047f4766db1c99439086008959dcc1e690233e/qmanager-installer.sh && \
-  QMANAGER_VERSION=v0.1.19-eu.6-ru.1 bash /tmp/qmanager-installer.sh
+  QMANAGER_VERSION=v0.1.19-eu.6-ru.6 bash /tmp/qmanager-installer.sh
 ```
 
 Установщик скачивает релиз, проверяет SHA-256, подготавливает Entware и lighttpd, устанавливает интерфейс и серверную часть, настраивает службы systemd и при необходимости SSH (dropbear). Зависимости устанавливаются автоматически. При первичной настройке пароль SSH root синхронизируется с паролем веб-интерфейса. После установки модем перезагрузится.
@@ -127,7 +127,7 @@ curl -fsSL -o /tmp/qmanager-installer.sh \
 opkg update && opkg install curl
 /opt/bin/curl -fsSL -o /tmp/qmanager-installer.sh \
   https://raw.githubusercontent.com/gosha-batia228/QManager-Russian-Edition/5c047f4766db1c99439086008959dcc1e690233e/qmanager-installer.sh && \
-  QMANAGER_VERSION=v0.1.19-eu.6-ru.1 bash /tmp/qmanager-installer.sh
+  QMANAGER_VERSION=v0.1.19-eu.6-ru.6 bash /tmp/qmanager-installer.sh
 ```
 
 Альтернативно используйте `wget`:
@@ -135,7 +135,7 @@ opkg update && opkg install curl
 ```sh
 wget -O /tmp/qmanager-installer.sh \
   https://raw.githubusercontent.com/gosha-batia228/QManager-Russian-Edition/5c047f4766db1c99439086008959dcc1e690233e/qmanager-installer.sh && \
-  QMANAGER_VERSION=v0.1.19-eu.6-ru.1 bash /tmp/qmanager-installer.sh
+  QMANAGER_VERSION=v0.1.19-eu.6-ru.6 bash /tmp/qmanager-installer.sh
 ```
 
 Если загрузка на модеме невозможна, скачайте установщик на компьютер и передайте его через ADB. Пример для Windows PowerShell:
@@ -143,7 +143,7 @@ wget -O /tmp/qmanager-installer.sh \
 ```powershell
 curl.exe -fsSL -o qmanager-installer.sh https://raw.githubusercontent.com/gosha-batia228/QManager-Russian-Edition/5c047f4766db1c99439086008959dcc1e690233e/qmanager-installer.sh
 adb push .\qmanager-installer.sh /tmp/
-adb shell "QMANAGER_VERSION=v0.1.19-eu.6-ru.1 bash /tmp/qmanager-installer.sh"
+adb shell "QMANAGER_VERSION=v0.1.19-eu.6-ru.6 bash /tmp/qmanager-installer.sh"
 ```
 
 Установщик создаёт ссылку `/usr/bin/curl` для последующих обновлений.
