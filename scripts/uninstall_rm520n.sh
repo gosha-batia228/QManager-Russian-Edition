@@ -162,7 +162,6 @@ confirm_uninstall() {
     printf "    • lighttpd config and TLS certs\n"
     printf "    • Sudoers rules\n"
     printf "    • Web console (ttyd): %s\n" "$CONSOLE_DIR"
-    printf "    • Speedtest CLI: /usrdata/root/bin/speedtest\n"
     printf "    • Runtime state: /tmp/qmanager_*, /var/run/qmanager*, /run/qmanager_at (AT lock)\n"
     printf "    • Cron jobs referencing qmanager\n"
     if [ "$PURGE" = "1" ]; then
@@ -440,12 +439,10 @@ fi
 rm -rf "$LIB_DIR"
 info "Removed $LIB_DIR"
 
-# Speedtest CLI installed by QManager installer into /usrdata/root/bin
-rm -f /usrdata/root/bin/speedtest
-rm -f /bin/speedtest
-# Remove the containing dir only if it is now empty
-rmdir /usrdata/root/bin 2>/dev/null || true
-info "Removed speedtest CLI"
+# Remove only the QManager-managed legacy CLI.
+if [ -L /bin/speedtest ] && [ "$(readlink /bin/speedtest)" = "/usrdata/root/bin/speedtest" ]; then
+    rm -f /bin/speedtest /usrdata/root/bin/speedtest
+fi
 
 # =============================================================================
 # Step 4: Remove udev rule

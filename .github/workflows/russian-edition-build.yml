@@ -16,7 +16,6 @@ jobs:
           go-version: 'stable'
       - run: bun install --frozen-lockfile
       - run: sh scripts-dev/test-ippt-safe.sh
-      - run: sh scripts-dev/test-yandex-speedtest.sh
       - run: bun run i18n:check
       - run: bun run build
       - run: bunx tsc --noEmit
@@ -52,4 +51,4 @@ jobs:
             echo "Release already exists; refusing to overwrite it."
             exit 0
           fi
-          gh release create "$tag" qmanager.tar.gz sha256sum.txt --target "$GITHUB_SHA" --prerelease --title "QManager Russian Edition $tag" --notes "Тестовый релиз ru.3: Яндекс Интернетометр (неофициальный HTTPS-клиент на основе проекта Sergey Lopukhov, MIT) и Ookla Speedtest в отдельных вкладках; установка Ookla из локального оригинального архива с SHA-256; защита от параллельного запуска. IP Passthrough не изменён. Проверка на реальном модеме необходима."
+          gh release create "$tag" qmanager.tar.gz sha256sum.txt --target "$GITHUB_SHA" --prerelease --title "QManager Russian Edition $tag" --notes "Удалён функционал замера скорости (Ookla Speedtest и Яндекс Интернетометр) в связи с его проблемной эксплуатацией на модеме: высокой нагрузкой на процессор и недостоверными результатами при ограниченной производительности. Рекомендуется измерять скорость на подключённых клиентских устройствах. Сетевые настройки и IP Passthrough не изменены."

@@ -1120,102 +1120,12 @@ install_bundled_binaries() {
     done
 }
 
-# --- Install Speedtest CLI ----------------------------------------------------
-
-# Downloads the Ookla Speedtest CLI (not bundled — proprietary, not
-# redistributable) into /usrdata/root/bin so the web UI's speed test feature
-# has a binary to exec.
-#
-# Runs UNCONDITIONALLY, even with --skip-packages (mirrors remove_conflicts(),
-# ensure_zoneinfo_packages(), and install_bundled_binaries() above in main()):
-# OTA upgrades invoke this installer with --skip-packages, which gates
-# install_dependencies(). This download used to live inside that gated
-# function — a device whose install-time download failed (offline, flaky
-# cellular) would warn and continue, then NEVER get a retry on any future OTA,
-# leaving Speedtest permanently dead with no recovery path. Warn-only on any
-# failure here too — optional, must never abort an install or upgrade.
-#
-# Depends on preflight() having already remounted / read-write earlier in
-# main() — if this is ever called from outside main(), it needs its own
-# remount guard.
-install_speedtest_cli() {
-    local speedtest_dir="/usrdata/root/bin"
-    local speedtest_url="https://install.speedtest.net/app/cli/ookla-speedtest-1.2.0-linux-armhf.tgz"
-    # Pinned: SHA-256 of the 1.2.0 armhf tarball. Update with the URL.
-    local speedtest_sha256="e45fcdebbd8a185553535533dd032d6b10bc8c64eee4139b1147b9c09835d08d"
-
-    # /usrdata must already be its own mount before we create anything under
-    # it, or the dir (and binary) land on whatever filesystem backs the path
-    # and silently vanish on next boot. Device-number comparison rather than
-    # the BusyBox applet that tests this on most systems: the RG501Q ships
-    # no such applet at all, and a command-not-found (exit 127) read through
-    # `!` reads as "not mounted", which silently skips this function's
-    # install -d remediation below on every RG501Q. stat -c %d is verified
-    # working on both devices.
-    if [ "$(stat -c %d /usrdata 2>/dev/null)" = "$(stat -c %d / 2>/dev/null)" ]; then
-        warn "/usrdata is not a mounted filesystem — skipping speedtest CLI install"
-        return 0
+# --- Retire QManager-managed speed test CLI on upgrades ---------------------
+remove_qmanager_speedtest() {
+    if [ -L /bin/speedtest ] && [ "$(readlink /bin/speedtest)" = "/usrdata/root/bin/speedtest" ]; then
+        rm -f /bin/speedtest /usrdata/root/bin/speedtest
     fi
-
-    # install -d (not mkdir -p): mkdir -p no-ops on an already-existing dir
-    # and would preserve a bad mode across every future OTA.
-    #
-    # ORDER IS LOAD-BEARING: this runs BEFORE the idempotence guard below, so
-    # the directory mode is re-asserted on every install and every OTA even
-    # when the binary is already present. Putting it after the guard looks
-    # tidier and silently defeats the whole point — a device that installed
-    # the CLI under the old `mkdir -p` code satisfies both halves of that
-    # guard while sitting on a world-writable 0777 directory, so it would
-    # return early and never be remediated. Devices already in the bad state
-    # are exactly the ones this line exists for. Only the network download
-    # below is worth skipping; this is free.
-    install -d -o root -g root -m 0755 "$speedtest_dir"
-
-    # Primary idempotence guard: command -v costs zero network calls on a
-    # device that already has it — this is what keeps a normal OTA free of
-    # any speedtest network traffic. The -x check on our own install path is
-    # belt-and-braces against some other same-named binary earlier on PATH
-    # shadowing a missing/broken install here.
-    if command -v speedtest >/dev/null 2>&1 && [ -x "$speedtest_dir/speedtest" ]; then
-        info "speedtest CLI is already installed"
-        return 0
-    fi
-
-    # 120s bound: a hung TCP connection on a marginal cellular link must not
-    # stall an OTA indefinitely now that this runs on every upgrade.
-    rm -f /tmp/speedtest.tgz
-    local local_archive="/usrdata/root/bin/ookla-speedtest-1.2.0-linux-armhf.tgz"
-    if [ -f "$local_archive" ] && [ ! -L "$local_archive" ] && [ "$(sha256sum "$local_archive" | cut -d ' ' -f1)" = "$speedtest_sha256" ]; then
-        cp "$local_archive" /tmp/speedtest.tgz || return 0
-    elif ! dl_get_pinned "$speedtest_url" /tmp/speedtest.tgz "$speedtest_sha256" 120 2>/dev/null; then
-        warn "Ookla optional: place verified official archive in /usrdata/root/bin/ookla-speedtest-1.2.0-linux-armhf.tgz and rerun installer"
-        return 0
-    fi
-
-    tar -xzf /tmp/speedtest.tgz -C "$speedtest_dir" speedtest 2>/dev/null
-    rm -f /tmp/speedtest.tgz "$speedtest_dir/speedtest.md"
-
-    # Verify extraction actually produced the binary before touching
-    # ownership/mode or linking — a truncated archive (disk full, dropped
-    # cellular link) must never leave a symlink to a missing/partial target.
-    if [ ! -f "$speedtest_dir/speedtest" ]; then
-        warn "speedtest CLI extraction failed (partial download?) — skipping"
-        return 0
-    fi
-
-    # tar inherits owner metadata from the archive (observed shipping as
-    # uid/gid 10000:10000, an account with no /etc/passwd entry) — assert
-    # root:root explicitly rather than trusting the tarball's own attrs.
-    chown root:root "$speedtest_dir/speedtest" 2>/dev/null
-    chmod 0755 "$speedtest_dir/speedtest"
-
-    if [ ! -x "$speedtest_dir/speedtest" ]; then
-        warn "speedtest CLI binary is not executable after extraction — skipping"
-        return 0
-    fi
-
-    ln -sf "$speedtest_dir/speedtest" /bin/speedtest
-    info "speedtest CLI installed to $speedtest_dir/speedtest"
+    rm -f "$LIB_DIR/yandex-internetometer-LICENSE.txt"
 }
 
 # --- Install Dependencies ----------------------------------------------------
@@ -4898,10 +4808,7 @@ main() {
     # doc-comment above for why (SMS OTA-upgrade bug root cause).
     install_bundled_binaries
 
-    # install_speedtest_cli runs even with --skip-packages — see its
-    # doc-comment above for why (permanently-dead-Speedtest bug on any device
-    # whose install-time download failed).
-    install_speedtest_cli
+    remove_qmanager_speedtest
 
     [ "$DO_PACKAGES" = "1" ] && install_dependencies
 

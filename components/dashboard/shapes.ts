@@ -460,17 +460,6 @@ export const FIGURE = {
   UNIT: "text-xs font-semibold tracking-normal text-on-surface-variant",
 } as const;
 
-/**
- * The speed-test tile at the foot of Device Metrics. PINNED at 68px in every state
- * (result, running, never-run, skeleton), so a run starting or ending moves nothing.
- */
-export const SPEEDTEST = {
-  TILE: "h-[4.25rem] rounded-tile bg-surface-container p-3.5",
-  /** Mirrors TILE's pinned height, for the skeleton. */
-  TILE_H: "h-[4.25rem]",
-  /** Three content-sized figures spread edge to edge beside the run control. */
-  FIGS: "flex h-full items-center justify-between gap-2",
-} as const;
 
 /**
  * A tile disc’s two tones.

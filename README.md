@@ -181,7 +181,6 @@ qmanager_reset_password
 ## Зависимости
 
 - В комплекте: Rust-брокер AT/SMS `qmanager_atd` (ARMv7), ссылки `qcmd` и `qsms`, `jq`, `dropbear`.
-- При установке загружается Ookla Speedtest CLI для ARMv7 armhf.
 - Из Entware устанавливаются lighttpd, lighttpd-mod-openssl, sudo и при необходимости coreutils-timeout для старых BusyBox.
 - Дополнительно через интерфейс можно установить msmtp.
 
