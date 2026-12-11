@@ -1,4 +1,4 @@
-# QManager Russian Edition
+# QManager Russian Edition для Quectel RM520N-GL
 
 <div align="center">
   <img src="public/qmanager-mark.svg" alt="Логотип QManager" width="120" />
