@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +8,6 @@ import { CardFoot } from "@/components/ui/card-foot";
 import { MaterialSymbol } from "@/components/ui/material-symbol";
 import { Tag } from "@/components/ui/tag";
 import { downloadLayers, type LinkSnapshot, type StreamTally } from "@/hooks/use-link-check";
-import type { UseSpeedtestReturn } from "@/hooks/use-speedtest";
 
 import {
   CARD_CONTENT,
@@ -82,57 +79,19 @@ export function StreamsCard({
   session,
   load,
   onReset,
-  onLoadStart,
-  speedtest,
+  loadActive,
+  onToggleLoad,
 }: {
   snapshot: LinkSnapshot;
   session: StreamTally;
   load: StreamTally;
   onReset: () => void;
-  onLoadStart: () => void;
-  speedtest: UseSpeedtestReturn;
+  loadActive: boolean;
+  onToggleLoad: () => void;
 }) {
   const { t } = useTranslation("cellular");
-  const { phase, result, isRunning, isAvailable, start } = speedtest;
   const layers = downloadLayers(snapshot);
   const tech = snapshot.rat === "LTE" ? "lte" : "nr";
-
-  // Toasts only for a run this page started (arm guard), with a deterministic id.
-  const armedRef = useRef(false);
-  useEffect(() => {
-    if (!armedRef.current) return;
-    if (phase === "complete" && result) {
-      armedRef.current = false;
-      toast.success(
-        t("link_check.load.toast_done", { down: mbps(result.download.bandwidth), up: mbps(result.upload.bandwidth) }),
-        { id: `link-check-load-${result.timestamp}` },
-      );
-    } else if (phase === "error") {
-      armedRef.current = false;
-      toast.error(t("link_check.load.toast_failed"), { id: "link-check-load-error" });
-    }
-  }, [phase, result, t]);
-
-  const runLoad = async () => {
-    armedRef.current = true;
-    onLoadStart();
-    await start();
-  };
-
-  const status = isRunning ? (
-    <span className="inline-flex items-center gap-2">
-      <MaterialSymbol name="progress_activity" size={GLYPH.INLINE} className="shrink-0 motion-safe:animate-spin" />
-      {t(`link_check.load.phase.${phase}`)}
-    </span>
-  ) : isAvailable === false ? (
-    t("link_check.load.unavailable")
-  ) : phase === "complete" && result ? (
-    <span className="tabular-nums">
-      {t("link_check.load.result", { down: mbps(result.download.bandwidth), up: mbps(result.upload.bandwidth) })}
-    </span>
-  ) : (
-    t("link_check.load.cost")
-  );
 
   return (
     <Card className={HERO_SHELL}>
@@ -175,20 +134,14 @@ export function StreamsCard({
 
       <CardFoot
         className="pt-0"
-        status={status}
+        status={t("link_check.load.cost")}
         actions={
           <Button
             type="button"
             size="action"
-            disabled={isRunning || isAvailable !== true}
-            onClick={() => void runLoad()}
+            onClick={onToggleLoad}
           >
-            <MaterialSymbol
-              name={isRunning ? "progress_activity" : "speed"}
-              size={GLYPH.ACTION}
-              className={isRunning ? "motion-safe:animate-spin" : undefined}
-            />
-            {isRunning ? t("link_check.load.running") : t("link_check.load.run")}
+            {loadActive ? t("link_check.load.running") : t("link_check.load.run")}
           </Button>
         }
       />

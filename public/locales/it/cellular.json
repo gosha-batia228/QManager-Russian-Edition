@@ -2893,28 +2893,18 @@
       "upload": "Flussi in upload: {{count}}",
       "idle": "Il modem indica i flussi solo mentre passano dati.",
       "session": "Da quando è aperta la pagina",
-      "load": "Durante il test di carico",
+      "load": "Durante il carico esterno",
       "samples": "Campioni: {{count}}",
       "row_aria": "Flussi: {{n}},",
       "empty_session": "Ancora nessuna lettura con dati in transito.",
-      "empty_load": "Avvia il test di carico per riempire questa parte.",
-      "note": "I flussi aumentano solo mentre passano dati, quindi usa il test di carico.",
+      "empty_load": "Avvia un download su un dispositivo client, poi raccogli i campioni.",
+      "note": "Genera traffico sul client; QManager raccoglie solo i dati radio.",
       "reset": "Azzera"
     },
     "load": {
-      "run": "Avvia test di carico",
-      "running": "Test in corso…",
-      "result": "Download {{down}} Mbps, upload {{up}} Mbps",
-      "cost": "Consuma circa 300–500 MB di dati.",
-      "unavailable": "Il test di velocità non è installato su questo modem.",
-      "toast_done": "Test di carico completato: {{down}} Mbps in download, {{up}} Mbps in upload.",
-      "toast_failed": "Il test di carico non è riuscito.",
-      "phase": {
-        "initializing": "Connessione…",
-        "ping": "Misura della latenza…",
-        "download": "Misura del download…",
-        "upload": "Misura dell'upload…"
-      }
+      "run": "Avvia raccolta",
+      "running": "Ferma raccolta",
+      "cost": "Il modem non genera traffico di test."
     },
     "antennas": {
       "title": "Antenne",

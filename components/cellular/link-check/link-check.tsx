@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useLinkCheck } from "@/hooks/use-link-check";
-import { useSpeedtest } from "@/hooks/use-speedtest";
 
 import { CellularPageHeader } from "../page-header";
 import { AntennasCard, CarriersCard, FindingsCard, SettingsCard } from "./detail-cards";
@@ -15,8 +14,8 @@ import { StreamsCard } from "./streams-card";
 
 export default function LinkCheck() {
   const { t } = useTranslation("cellular");
-  const speedtest = useSpeedtest();
-  const link = useLinkCheck({ loadActive: speedtest.phase === "download" });
+  const [loadActive, setLoadActive] = useState(false);
+  const link = useLinkCheck({ loadActive });
   const { snapshot, settings, load } = link;
 
   const findings = useMemo(
@@ -43,8 +42,11 @@ export default function LinkCheck() {
               session={link.session}
               load={load}
               onReset={link.resetTallies}
-              onLoadStart={link.resetLoad}
-              speedtest={speedtest}
+              loadActive={loadActive}
+              onToggleLoad={() => {
+                if (!loadActive) link.resetLoad();
+                setLoadActive(!loadActive);
+              }}
             />
           </div>
           <div className={NARROW_CELL}>

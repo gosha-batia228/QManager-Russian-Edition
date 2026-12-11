@@ -2893,28 +2893,18 @@
       "upload": "Aliran unggah: {{count}}",
       "idle": "Modem hanya melaporkan aliran saat data sedang mengalir.",
       "session": "Sejak halaman dibuka",
-      "load": "Selama uji beban",
+      "load": "Saat beban eksternal",
       "samples": "Sampel: {{count}}",
       "row_aria": "Aliran: {{n}},",
       "empty_session": "Belum ada pembacaan saat data mengalir.",
-      "empty_load": "Jalankan uji beban untuk mengisi bagian ini.",
-      "note": "Aliran hanya naik saat data mengalir, jadi gunakan uji beban.",
+      "empty_load": "Mulai unduhan di perangkat klien, lalu kumpulkan sampel.",
+      "note": "Buat trafik di perangkat klien; QManager hanya membaca data radio.",
       "reset": "Atur ulang"
     },
     "load": {
-      "run": "Jalankan uji beban",
-      "running": "Menguji…",
-      "result": "Unduh {{down}} Mbps, unggah {{up}} Mbps",
-      "cost": "Memakai sekitar 300–500 MB data.",
-      "unavailable": "Uji kecepatan tidak terpasang di modem ini.",
-      "toast_done": "Uji beban selesai: unduh {{down}} Mbps, unggah {{up}} Mbps.",
-      "toast_failed": "Uji beban gagal.",
-      "phase": {
-        "initializing": "Menghubungkan…",
-        "ping": "Mengukur latensi…",
-        "download": "Mengukur unduhan…",
-        "upload": "Mengukur unggahan…"
-      }
+      "run": "Mulai pengumpulan",
+      "running": "Hentikan pengumpulan",
+      "cost": "Modem tidak membuat trafik tes."
     },
     "antennas": {
       "title": "Antena",

@@ -2893,28 +2893,18 @@
       "upload": "上传数据流：{{count}}",
       "idle": "只有在有数据传输时，调制解调器才会报告数据流。",
       "session": "自打开页面起",
-      "load": "负载测试期间",
+      "load": "外部负载期间",
       "samples": "样本：{{count}}",
       "row_aria": "数据流：{{n}}，",
       "empty_session": "尚无数据传输时的读数。",
-      "empty_load": "运行负载测试以填充此处。",
-      "note": "数据流只会在有数据传输时增加，因此请使用负载测试。",
+      "empty_load": "在客户端开始下载，然后开始采样。",
+      "note": "在客户端产生流量，QManager 仅收集无线指标。",
       "reset": "重置"
     },
     "load": {
-      "run": "运行负载测试",
-      "running": "测试中…",
-      "result": "下载 {{down}} Mbps，上传 {{up}} Mbps",
-      "cost": "约消耗 300–500 MB 流量。",
-      "unavailable": "此调制解调器未安装测速工具。",
-      "toast_done": "负载测试完成：下载 {{down}} Mbps，上传 {{up}} Mbps。",
-      "toast_failed": "负载测试失败。",
-      "phase": {
-        "initializing": "正在连接…",
-        "ping": "正在测量延迟…",
-        "download": "正在测量下载…",
-        "upload": "正在测量上传…"
-      }
+      "run": "开始采样",
+      "running": "停止采样",
+      "cost": "调制解调器不会产生测试流量。"
     },
     "antennas": {
       "title": "天线",
