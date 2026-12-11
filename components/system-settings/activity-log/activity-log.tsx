@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -178,12 +177,7 @@ export default function ActivityLogComponent() {
                 {t(`${K}.failed_count`, { n: failed })}
               </Badge>
             ) : (
-              <span className="text-on-surface-variant text-pretty">
-                {t(`${K}.alert_hint`)}{" "}
-                <Link href="/monitoring/alerts" className="text-primary-on-surface font-medium underline-offset-4 hover:underline">
-                  {t(`${K}.alert_link`)}
-                </Link>
-              </span>
+              null
             )
           }
           actions={

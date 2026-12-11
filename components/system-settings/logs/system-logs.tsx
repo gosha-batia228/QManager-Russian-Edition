@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useSystemLogs } from "@/hooks/use-system-logs";
+import { translateEvent } from "@/lib/i18n/translate-event";
 import { copyText } from "@/lib/clipboard";
 import { staggerContainer, staggerItem } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,7 @@ import { PAGE_HEAD, PAGE_ROOT, PILL_GLYPH } from "./shapes";
 const K = "logs";
 
 export function SystemLogs(): React.JSX.Element {
-  const { t } = useTranslation("system-settings");
+  const { t, i18n } = useTranslation("system-settings");
   const [clearOpen, setClearOpen] = React.useState(false);
   // A confirmation dialog is a deliberate suspension of the feed, and the tile
   // says so: the poll is torn down for as long as this is open.
@@ -52,7 +53,7 @@ export function SystemLogs(): React.JSX.Element {
       toast.error(t(`${K}.toast.copy_failed`));
       return;
     }
-    const ok = await copyText(visibleLogText(visible));
+    const ok = await copyText(visibleLogText(visible.map(e => ({ ...e, message: translateEvent(e.message, i18n.language) }))));
     if (ok) toast.success(t(`${K}.toast.copied`, { count: visible.length }));
     else toast.error(t(`${K}.toast.copy_failed`));
   };

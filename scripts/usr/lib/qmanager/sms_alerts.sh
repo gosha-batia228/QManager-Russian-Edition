@@ -121,8 +121,6 @@ sms_alerts_init() {
 # plain failure, since the two-state sent/failed NDJSON log has no "deferred"
 # status.
 sms_alert_send() {
-    local body="$1"
-    _sa_do_send "$body" && return 0
     return 1
 }
 

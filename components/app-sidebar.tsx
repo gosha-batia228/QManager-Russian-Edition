@@ -137,7 +137,6 @@ const navMonitoring: NavItem[] = [
   },
   { t_key: "usage", url: "/monitoring/usage", icon: "thermostat" },
   { t_key: "resources", url: "/monitoring/resources", icon: "memory" },
-  { t_key: "alerts", url: "/monitoring/alerts", icon: "notifications" },
   { t_key: "watchdog", url: "/monitoring/watchdog", icon: "pets" },
   { t_key: "cell_guard", url: "/monitoring/cell-guard", icon: "shield" },
 ];

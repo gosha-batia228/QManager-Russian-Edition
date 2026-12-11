@@ -160,7 +160,7 @@
     },
     "router": {
       "title": "Router behind the modem",
-      "description": "Checks every minute that your router answers, and alerts you when it stops.",
+      "description": "Checks router reachability every minute and displays its status here.",
       "router": "Router",
       "since": "since {{time}}",
       "state": {
@@ -170,8 +170,8 @@
         "off": "Off"
       },
       "not_found": "No router found yet. If several devices are connected to the modem, enter the router's address below.",
-      "alert": "Alert when it stops responding",
-      "alert_hint": "After 3 minutes without an answer, through the channels set for “Router not responding” on the Alerts page.",
+      "alert": "Check router reachability",
+      "alert_hint": "Status is displayed on this page.",
       "address": "Router address",
       "address_hint": "Leave empty to find it automatically: the carrier IP in IP Passthrough, otherwise the only device on the modem's network.",
       "address_auto": "Automatic",
@@ -2136,14 +2136,14 @@
       "billing_day": "Billing day of month",
       "warn_at": "Warn at",
       "used_so_far": "Used so far this period",
-      "used_hint": "Enter what your operator shows as used, once, to line the count up with theirs. You get a warning at the chosen level and again at 100 %."
+      "used_hint": "Enter your carrier's current usage to synchronize the counter."
     },
     "temp": {
       "title": "Temperature",
-      "description": "Warns you when the modem runs hot for more than a moment.",
+      "description": "Displays sustained modem overheating.",
       "current": "Now",
-      "enabled": "Temperature alert",
-      "alert_at": "Alert at",
+      "enabled": "Temperature monitoring",
+      "alert_at": "Overheating threshold",
       "hint": "It clears once the modem cools 5 °C below the limit. Lasting heat slows the modem down and shortens its life."
     },
     "history": {
@@ -2158,14 +2158,14 @@
     },
     "roaming": {
       "title": "Roaming",
-      "description": "Warns when the modem registers on a foreign network, where data can cost extra.",
+      "description": "Shows registration on another network, where data may cost more.",
       "now": "Right now",
       "state_home": "Home network",
       "state_roaming": "Roaming",
       "state_blocked": "Roaming · data blocked",
       "alert": "Alert when roaming",
       "block": "Block data while roaming",
-      "hint": "Blocking stops new connections from your devices until the modem is back on the home network; calls and SMS keep working. Alerts are routed on Alerts."
+      "hint": "Blocking prevents new device connections until the home network returns; calls and SMS continue to work."
     }
   },
   "backup": {

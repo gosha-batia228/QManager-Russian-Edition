@@ -184,14 +184,24 @@
         "errors_other": "{{count}} ошибки",
         "warnings_one": "{{count}} предупреждение",
         "warnings_other": "{{count}} предупреждения",
-        "clean": "Чисто",
+        "clean": "Без предупреждений",
         "caption_unread": "Чтение ещё не выполнено",
-        "caption_errors_one": "Предупреждений: {{count}}, строк: {{lines}}",
-        "caption_errors_other": "Предупреждений: {{count}}, строк: {{lines}}",
+        "caption_errors_one": "Ошибок: {{count}}, строк: {{lines}}",
+        "caption_errors_other": "Ошибок: {{count}}, строк: {{lines}}",
         "caption_warnings_one": "В {{count}} строке нет ошибок",
         "caption_warnings_other": "Нет ошибок (строк: {{count}})",
         "caption_clean_one": "В {{count}} строке нет предупреждений",
-        "caption_clean_other": "Нет предупреждений (строк: {{count}})"
+        "caption_clean_other": "Нет предупреждений (строк: {{count}})",
+        "caption_clean_few": "Нет предупреждений (строк: {{count}})",
+        "caption_clean_many": "Нет предупреждений (строк: {{count}})",
+        "caption_warnings_few": "Нет ошибок (строк: {{count}})",
+        "caption_warnings_many": "Нет ошибок (строк: {{count}})",
+        "caption_errors_few": "Ошибок: {{count}}, строк: {{lines}}",
+        "caption_errors_many": "Ошибок: {{count}}, строк: {{lines}}",
+        "errors_few": "{{count}} ошибки",
+        "errors_many": "{{count}} ошибок",
+        "warnings_few": "{{count}} предупреждения",
+        "warnings_many": "{{count}} предупреждений"
       },
       "feed": {
         "eyebrow": "Поток",
@@ -208,12 +218,14 @@
         "size": "{{size}} КБ",
         "caption_one": "{{count}} строка, в архиве {{rotated}}",
         "caption_other": "{{count}} строки, в архиве {{rotated}}",
-        "caption_unread": "Размер не сообщён"
+        "caption_unread": "Размер не сообщён",
+        "caption_few": "{{count}} строки, в архиве {{rotated}}",
+        "caption_many": "{{count}} строк, в архиве {{rotated}}"
       }
     },
     "card": {
       "title": "Расшифровка",
-      "description": "Показано {{shown}} строк. Живой журнал содержит {{held}}.",
+      "description": "Показано строк: {{shown}}. В текущем журнале: {{held}}.",
       "description_loading": "Чтение журнала...",
       "description_unreadable": "QManager не смог прочитать журнал."
     },
@@ -317,7 +329,11 @@
         "caption_built_in_other": "{{count}} встроенного",
         "caption_with_downloaded_one": "Встроенных: {{builtIn}}, загружен {{count}}",
         "caption_with_downloaded_other": "Встроенных: {{builtIn}}, загружено {{count}}",
-        "caption_unknown": "Не удалось прочитать список"
+        "caption_unknown": "Не удалось прочитать список",
+        "caption_built_in_few": "{{count}} встроенного",
+        "caption_built_in_many": "Встроенных: {{count}}",
+        "caption_with_downloaded_few": "Встроенных: {{builtIn}}, загружено {{count}}",
+        "caption_with_downloaded_many": "Встроенных: {{builtIn}}, загружено {{count}}"
       },
       "catalog": {
         "eyebrow": "Каталог сообщества",
@@ -326,7 +342,9 @@
         "caption_none": "Пока ничего не опубликовано",
         "caption_available": "Готово к установке",
         "caption_updates_one": "Доступно 1 обновление",
-        "caption_updates_other": "Доступно {{count}} обновления"
+        "caption_updates_other": "Доступно {{count}} обновления",
+        "caption_updates_few": "Доступно {{count}} обновления",
+        "caption_updates_many": "Доступно обновлений: {{count}}"
       }
     },
     "display": {
@@ -356,7 +374,9 @@
       "contributors_one": "{{count}} переводчик",
       "contributors_other": "{{count}} переводчика",
       "contributors_none": "Сообщество",
-      "incompatible": "Требуется более новый QManager"
+      "incompatible": "Требуется более новый QManager",
+      "contributors_few": "{{count}} переводчика",
+      "contributors_many": "Переводчиков: {{count}}"
     },
     "install": {
       "percent": "{{pct}}%",
@@ -524,7 +544,11 @@
         "latency_other": "{{count}} замера дольше {{ms}} мс",
         "loss_one": "{{count}} замера с потерями от {{pct}}%",
         "loss_other": "{{count}} замера с потерями от {{pct}}%",
-        "pending": "Введите порог"
+        "pending": "Введите порог",
+        "latency_few": "{{count}} замера дольше {{ms}} мс",
+        "latency_many": "{{count}} замеров дольше {{ms}} мс",
+        "loss_few": "{{count}} замера с потерями от {{pct}}%",
+        "loss_many": "{{count}} замеров с потерями от {{pct}}%"
       },
       "now": {
         "latency": "{{ms}} мс",
@@ -903,7 +927,9 @@
         "command_placeholder": "AT+...",
         "add": "Добавить",
         "delete": "Удалить {{label}}"
-      }
+      },
+      "count_few": "{{count}} команды",
+      "count_many": "Команд: {{count}}"
     },
     "personal": {
       "title": "Выполнение команд",
@@ -1031,7 +1057,11 @@
       "invalid_password_one": "Неверный пароль. Осталась {{count}} попытка, потом вход будет на время заблокирован.",
       "invalid_password_other": "Неверный пароль. Осталось {{count}} попытки, потом вход будет на время заблокирован.",
       "rate_limited_one": "Слишком много неверных попыток. Повторите через {{count}} секунду.",
-      "rate_limited_other": "Слишком много неверных попыток. Повторите через {{count}} секунды."
+      "rate_limited_other": "Слишком много неверных попыток. Повторите через {{count}} секунды.",
+      "invalid_password_few": "Неверный пароль. Осталось {{count}} попытки, потом вход будет на время заблокирован.",
+      "invalid_password_many": "Неверный пароль. Осталось {{count}} попыток, потом вход будет на время заблокирован.",
+      "rate_limited_few": "Слишком много неверных попыток. Повторите через {{count}} секунды.",
+      "rate_limited_many": "Слишком много неверных попыток. Повторите через {{count}} секунд."
     }
   },
   "device_access": {
@@ -1108,7 +1138,15 @@
       "toast_stop_failed": "Не удалось остановить восстановление.",
       "reboot_dialog_title": "Перезагрузить для завершения восстановления?",
       "reboot_dialog_description": "Некоторые восстановленные настройки вступят в силу после перезагрузки. Связь прервётся примерно на минуту.",
-      "reboot_later_button": "Позже"
+      "reboot_later_button": "Позже",
+      "profiles_imei_confirm_few": "Профили, устанавливающие другой IMEI при активации: {{count}}. Сохранить их.",
+      "profiles_imei_confirm_many": "Профили, устанавливающие другой IMEI при активации: {{count}}. Сохранить их.",
+      "selected_count_few": "Разделов для восстановления: {{count}}",
+      "selected_count_many": "Разделов для восстановления: {{count}}",
+      "toast_partial_few": "Восстановление завершено, не восстановлено разделов: {{count}}.",
+      "toast_partial_many": "Восстановление завершено, не восстановлено разделов: {{count}}.",
+      "toast_cancelled_few": "Восстановление остановлено, обработано разделов: {{count}}.",
+      "toast_cancelled_many": "Восстановление остановлено, обработано разделов: {{count}}."
     },
     "pipeline": {
       "preparing": "Подготовка…",
@@ -1146,7 +1184,13 @@
       "ledger_aria": "Разделы",
       "reboot_notice": "Для завершения нужна перезагрузка. После закрытия окна можно выбрать время.",
       "failed_hint": "В разделах с ошибками сохранены текущие настройки. Можно повторить восстановление.",
-      "stop": "Остановить"
+      "stop": "Остановить",
+      "done_sub_few": "Восстановлено разделов: {{count}}.",
+      "done_sub_many": "Восстановлено разделов: {{count}}.",
+      "note_ignored_few": "Неподдерживаемых настроек: {{count}}",
+      "note_ignored_many": "Неподдерживаемых настроек: {{count}}",
+      "note_dropped_few": "Пропущено недействительных записей: {{count}}",
+      "note_dropped_many": "Пропущено недействительных записей: {{count}}"
     },
     "page_title": "Резервная копия конфигурации",
     "page_description": "Сохраните настройки QManager в зашифрованный файл или восстановите их из него.",
@@ -1181,7 +1225,11 @@
       "load_failed_title": "Не удалось загрузить параметры резервного копирования",
       "load_failed_description": "Модем не сообщил, какие настройки можно скопировать.",
       "empty_title": "Нечего копировать",
-      "empty_description": "Эта сборка QManager не поддерживает резервное копирование настроек."
+      "empty_description": "Эта сборка QManager не поддерживает резервное копирование настроек.",
+      "selected_count_few": "Выбрано разделов: {{count}}",
+      "selected_count_many": "Выбрано разделов: {{count}}",
+      "toast_unavailable_few": "Копия скачана, но не удалось прочитать разделы: {{count}}.",
+      "toast_unavailable_many": "Копия скачана, но не удалось прочитать разделы: {{count}}."
     }
   },
   "adaptive_polling": {

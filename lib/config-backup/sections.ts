@@ -29,7 +29,6 @@ export const BACKUP_SECTIONS: BackupSectionMeta[] = [
   { key: "ethernet", group: "local_network", defaultChecked: true, needsReboot: false },
   { key: "watchdog", group: "monitoring", defaultChecked: true, needsReboot: false },
   { key: "quality", group: "monitoring", defaultChecked: true, needsReboot: false },
-  { key: "alerts", group: "monitoring", defaultChecked: true, needsReboot: false },
   { key: "adaptive_polling", group: "monitoring", defaultChecked: true, needsReboot: false },
   { key: "system", group: "system", defaultChecked: true, needsReboot: false },
 ];

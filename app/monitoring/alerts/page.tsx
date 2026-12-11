@@ -1,8 +1,15 @@
-import AlertsComponent from "@/components/monitoring/alerts/alerts";
-import React from "react";
+"use client";
 
-const AlertsPage = () => {
-  return <AlertsComponent />;
-};
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-export default AlertsPage;
+// Network Events moved to /monitoring/connection-quality; this keeps old bookmarks working.
+export default function MonitoringRedirectPage() {
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace("/monitoring/events");
+  }, [router]);
+
+  return null;
+}

@@ -348,24 +348,8 @@ _ae_capable() {
 # _ae_effective_send <event> <channel> — capability AND master-enabled AND routed
 # =============================================================================
 _ae_effective_send() {
-    local event="$1" channel="$2" routed
-    [ "$channel" = sms ] || return 1
-
-    _ae_capable "$event" "$channel" || return 1
-
-    case "$channel" in
-        sms)     [ "$_sa_enabled" = "true" ] || return 1 ;;
-        email)   [ "$_ea_enabled" = "true" ] || return 1 ;;
-        discord) [ "$_ae_discord_enabled" = "true" ] || return 1 ;;
-        telegram) [ "${_ta_enabled:-false}" = "true" ] || return 1 ;;
-        *)       return 1 ;;
-    esac
-
-    # A cell missing from an older routing file falls back to the built-in default.
-    routed=$(printf '%s' "$_ae_routing_json" | jq -r --arg e "$event" --arg c "$channel" \
-        --argjson d "$_AE_ROUTING_DEFAULT" \
-        '(.[$e][$c]) as $v | if $v == null then ($d[$e][$c] // false) else $v end' 2>/dev/null)
-    [ "$routed" = "true" ]
+    # Russian Edition: external monitoring notifications are disabled.
+    return 1
 }
 
 # =============================================================================
@@ -544,53 +528,8 @@ _ae_trim_discord_log() {
 # Sends via the real channel transport and logs the outcome (except Discord
 # success, see _ae_log_discord_failed above). Returns the transport's rc.
 _ae_dispatch() {
-    local channel="$1" trigger="$2" message="$3"
-    [ "$channel" = sms ] || return 1
-    local rc=1 recipient="" status="failed"
-
-    case "$channel" in
-        sms)
-            recipient="$_sa_recipient"
-            if command -v sms_alert_send >/dev/null 2>&1; then
-                sms_alert_send "$message"
-                rc=$?
-            fi
-            [ "$rc" -eq 0 ] && status="sent"
-            command -v _sa_log_event >/dev/null 2>&1 && _sa_log_event "$trigger" "$status" "$recipient"
-            ;;
-        email)
-            recipient="$_ea_recipient"
-            if command -v email_alert_send >/dev/null 2>&1; then
-                email_alert_send "$(_ae_email_subject "$trigger")" "$message"
-                rc=$?
-            fi
-            [ "$rc" -eq 0 ] && status="sent"
-            command -v _ea_log_event >/dev/null 2>&1 && _ea_log_event "$trigger" "$status" "$recipient"
-            ;;
-        discord)
-            recipient="discord:${_ae_discord_owner_id:-unknown}"
-            if command -v discord_dispatch_message >/dev/null 2>&1; then
-                discord_dispatch_message "$message" "$trigger" "$recipient"
-                rc=$?
-            fi
-            [ "$rc" -ne 0 ] && _ae_log_discord_failed "$trigger" "$recipient"
-            ;;
-        telegram)
-            recipient="telegram:${_ta_chat_id:-unknown}"
-            if command -v telegram_alert_send >/dev/null 2>&1; then
-                telegram_alert_send "$message"
-                rc=$?
-            fi
-            [ "$rc" -eq 0 ] && status="sent"
-            command -v _ta_log_event >/dev/null 2>&1 && _ta_log_event "$trigger" "$status" "$recipient"
-            ;;
-        *)
-            return 1
-            ;;
-    esac
-
-    qlog_info "alert_engine: dispatch channel=$channel trigger=$trigger rc=$rc"
-    return "$rc"
+    # Russian Edition: external monitoring notifications are disabled.
+    return 1
 }
 
 # =============================================================================
@@ -702,19 +641,6 @@ check_alerts() {
     fi
     _ae_resolve_held_reboot
 
-    # --- Reload flags (touched by the CGI on save) ---
-    if [ -f "$_AE_ROUTING_RELOAD_FLAG" ]; then
-        rm -f "$_AE_ROUTING_RELOAD_FLAG"
-        _ae_load_routing
-        qlog_info "alert_engine: routing config reloaded"
-    fi
-    if [ -f "$_SA_RELOAD_FLAG" ]; then
-        rm -f "$_SA_RELOAD_FLAG"
-        _ae_refresh_sms
-        _ae_resolve_wait
-        qlog_info "alert_engine: sms config reloaded"
-    fi
-
     local now_up
     now_up=$(_ae_uptime_secs)
     case "$now_up" in
@@ -779,8 +705,6 @@ _ae_load_all_config() {
         return 1
     fi
     _ae_cfg_pending=0
-    _ae_load_routing
-    _ae_refresh_sms
     _ae_resolve_wait
     return 0
 }

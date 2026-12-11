@@ -239,12 +239,7 @@ function DataPlanCard({ state, save, isSaving }: { state: InsightsState; save: S
             <span className="text-on-surface-variant text-sm">GB</span>
           </span>
         </Row>
-        <p className="text-on-surface-variant pt-2 text-sm text-pretty">
-          {t(`${K}.plan.used_hint`)}{" "}
-          <Link href="/monitoring/alerts" className="text-primary-on-surface font-medium underline-offset-4 hover:underline">
-            {t(`${K}.alerts_link`)}
-          </Link>
-        </p>
+        
       </CardContent>
       <CardFoot
         className={PAD}
@@ -439,7 +434,7 @@ function RoamingCard() {
   const r = w.state.roaming;
 
   const onSave = async () => {
-    const res = await w.save({ ...w.state!.config, roaming: d });
+    const res = await w.save({ ...w.state!.config, roaming: { ...d, alert: false } });
     if (res.ok) toast.success(t(`${K}.toast.roaming_saved`));
     else toast.error(t(`${K}.errors.save_failed`));
   };
@@ -461,9 +456,7 @@ function RoamingCard() {
             <span className={ROW_VALUE}>{r?.state === "home" ? t(`${K}.roaming.state_home`) : "—"}</span>
           )}
         </Row>
-        <Row label={t(`${K}.roaming.alert`)} wrap>
-          <OnOff value={d.alert} onChange={(v) => setD({ ...d, alert: v })} label={t(`${K}.roaming.alert`)} />
-        </Row>
+        
         <Row label={t(`${K}.roaming.block`)} wrap>
           <OnOff value={d.block} onChange={(v) => setD({ ...d, block: v })} label={t(`${K}.roaming.block`)} />
         </Row>
