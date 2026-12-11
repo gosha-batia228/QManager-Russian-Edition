@@ -1677,6 +1677,10 @@ SVCEOF
 # --- Stop Running Services ---------------------------------------------------
 
 stop_services() {
+    # Do not stop AT services during a guarded mode change.
+    case "$(cat /etc/qmanager-secrets/ippt-safe/state 2>/dev/null || true)" in
+        applying|awaiting_confirmation|rollback_failed) die "IP passthrough transaction unresolved; finish it before installing" ;;
+    esac
     step "Stopping QManager services"
 
     # Stop watchcat first — it can trigger Tier-4 reboots if it sees the poller die

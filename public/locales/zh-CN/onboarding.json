@@ -17,7 +17,8 @@
     "aria_progressbar_label": "第 {{step}} 步，共 {{total}} 步",
     "footer_branding": "QManager — Quectel 调制解调器管理",
     "label_required": "必填",
-    "error_unreachable": "无法连接到调制解调器。"
+    "error_unreachable": "无法连接到调制解调器。",
+    "step_label_ip_passthrough": "IP passthrough"
   },
   "welcome": {
     "main_title": "您的调制解调器，\n智能管理。",
@@ -139,5 +140,15 @@
     "toast_back_on": "新端口未能启动，QManager 已恢复到 {{origin}}。",
     "toast_timeout": "端口更改尚未完成，请稍后重新加载此页面。",
     "opening": "正在新端口上打开…"
+  },
+  "ip_passthrough": {
+    "heading": "Enable Ethernet IP passthrough?",
+    "description": "IP passthrough hands the IP address assigned by your mobile operator directly to your router’s WAN port. Your router manages the home network while the modem provides mobile connectivity.",
+    "enable": "Configure IP passthrough",
+    "enable_detail": "Recommended for a separate router with Ethernet WAN.",
+    "keep": "Keep current mode",
+    "keep_detail": "Do not change the modem’s network settings.",
+    "warning": "Changing modes may temporarily interrupt internet and modem access. After setup, the passthrough settings page opens for separate confirmation.",
+    "open_settings": "Open IP passthrough settings"
   }
 }

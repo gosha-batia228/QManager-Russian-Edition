@@ -423,6 +423,11 @@ trap cleanup EXIT INT TERM
 : > "$LOG_FILE"
 
 MODE="$1"
+case "$MODE" in install|apply|rollback)
+    case "$(cat /etc/qmanager-secrets/ippt-safe/state 2>/dev/null || true)" in
+        applying|awaiting_confirmation|rollback_failed) echo "Finish IP passthrough transaction before updating" >&2; exit 1 ;;
+    esac ;;
+esac
 log "Starting qmanager_update mode=$MODE"
 
 # Stop watchdog early to prevent interference during download/install.

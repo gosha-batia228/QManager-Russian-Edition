@@ -1,0 +1,129 @@
+#!/bin/sh
+# Root-only transaction storage; detached worker survives HTTP disconnect.
+PATH=/opt/bin:/opt/sbin:/usr/bin:/usr/sbin:/bin:/sbin
+export PATH
+umask 077
+[ "$(id -u)" = 0 ] || exit 1
+. /usr/lib/qmanager/ippt_safe.sh
+# The recovery sequence is only validated for RM520N-GL.
+# qcmd ATI is read-only and avoids relying on user-editable platform config.
+model_supported() { ippt_at ATI | grep -qx RM520N-GL; }
+D=/etc/qmanager-secrets/ippt-safe
+[ ! -L "$D" ] || exit 1
+install -d -o root -g root -m 0700 "$D" || exit 1
+exec 8>"$D/lock" || exit 1
+lock() {
+    local tries=0
+    until flock -n 8; do
+        tries=$((tries+1)); [ "$tries" -lt 10 ] || return 1
+        sleep 1
+    done
+}
+unlock() { flock -u 8; }
+state() { printf '%s\n' "$1" > "$D/state.new" && mv -f "$D/state.new" "$D/state"; }
+status() { cat "$D/state" 2>/dev/null || echo idle; }
+persist() {
+    # Never trust a cached file for decisions; remove stale legacy cache.
+    rm -f /etc/qmanager/ippt_config.json
+}
+rollback() {
+    local old
+    old=$(cat "$D/previous" 2>/dev/null)
+    case "$old" in eth|disabled) ;; *) state rollback_failed; return 1 ;; esac
+    if ippt_apply "$old"; then
+        if [ "$old" = eth ] && [ "$(ippt_active)" != active ]; then ippt_write 'AT+QMAP="connect",0,1' || :; fi
+        persist; state rolled_back; rm -f "$D/previous"; sync
+    else
+        state rollback_failed
+        return 1
+    fi
+}
+worker() {
+    lock || exit 1
+    [ "$(status)" = applying ] || exit 1
+    wanted=$(cat "$D/wanted")
+    if ! ippt_apply "$wanted"; then rollback; exit $?; fi
+    persist
+    state awaiting_confirmation || { rollback; exit 1; }
+    unlock
+    # Monotonic sleep loop, not wall-clock time (modem clock can jump).
+    i=0
+    while [ "$i" -lt 120 ]; do
+        sleep 1
+        lock || exit 1
+        if [ "$(status)" = confirmed ]; then
+            rm -f "$D/previous"; unlock; exit 0
+        fi
+        unlock
+        i=$((i+1))
+    done
+    lock || exit 1
+    if [ "$(status)" = confirmed ]; then rm -f "$D/previous"; exit 0; fi
+    rollback
+}
+begin() {
+    case "$1" in eth|disabled) ;; *) exit 2 ;; esac
+    lock || exit 1
+    case "$(status)" in applying|awaiting_confirmation|rollback_failed) exit 1 ;; esac
+    [ ! -e "$D/previous" ] || exit 1
+    # Never overlap an OTA or configuration restore.
+    for flag in /tmp/qmanager_update.pid /tmp/qmanager_config_restore.pid; do
+        pid=$(cat "$flag" 2>/dev/null) || continue
+        case "$pid" in ""|*[!0-9]*) continue ;; esac
+        [ ! -d "/proc/$pid" ] || exit 1
+    done
+    model_supported || exit 1
+    ippt_read || exit 1
+    case "$IPPT_MODE" in eth|disabled) ;; *) exit 1 ;; esac
+    if [ "$IPPT_MODE" = "$1" ] && [ "$IPPT_NAT" = 1 ]; then state confirmed; exit 0; fi
+    printf '%s\n' "$IPPT_MODE" > "$D/previous" || exit 1
+    printf '%s\n' "$1" > "$D/wanted" || exit 1
+    state applying || exit 1
+    sync
+    # Never execute AT writes in the CGI cgroup. Fail closed if detach fails.
+    if ! systemd-run --unit=qm-ippt-safe --no-block --collect --quiet -p "ExecStopPost=/usr/bin/qmanager_ippt_safe recover" /usr/bin/qmanager_ippt_safe worker </dev/null >/dev/null 2>&1 8>&-; then
+        state failed; rm -f "$D/previous"; exit 1
+    fi
+}
+case "$1" in
+    start) [ "$#" = 2 ] || exit 2; begin "$2" ;;
+    confirm)
+        [ "$#" = 1 ] || exit 2
+        lock || exit 1
+        [ "$(status)" = awaiting_confirmation ] || exit 1
+        ippt_verify "$(cat "$D/wanted")" || exit 1
+        if [ "$(cat "$D/wanted")" = eth ]; then [ "$(ippt_active)" = active ] || exit 1; fi
+        state confirmed && sync
+        ;;
+    status)
+        [ "$#" = 1 ] || exit 2
+        status
+        ;;
+    worker)
+        [ "$#" = 1 ] && [ -z "$SUDO_UID" ] || exit 2
+        worker
+        ;;
+    recover)
+        [ "$#" = 1 ] && [ -z "$SUDO_UID" ] || exit 2
+        lock || exit 1
+        case "$(status)" in applying|awaiting_confirmation) rollback ;; *) exit 0 ;; esac
+        ;;
+    boot)
+        [ "$#" = 1 ] && [ -z "$SUDO_UID" ] || exit 2
+        lock || exit 1
+        # Interrupted transaction: restore before any new changes.
+        if [ -e "$D/previous" ]; then
+            if [ "$(status)" = confirmed ]; then rm -f "$D/previous"; else rollback; fi
+            exit $?
+        fi
+        model_supported || exit 1
+        ippt_read || exit 1
+        [ "$IPPT_NAT" = 0 ] || exit 0
+        case "$IPPT_MODE" in eth|disabled) ;; *) exit 1 ;; esac
+        wanted="$IPPT_MODE"
+        unlock
+        # NAT repair uses the same confirmation/rollback procedure.
+        begin "$wanted"
+        ;;
+    *) exit 2 ;;
+esac

@@ -576,6 +576,30 @@
       "rescan_label": "Esegui una nuova scansione dei dispositivi connessi",
       "enter_manually": "Inserisci manualmente",
       "unknown": "Dispositivo sconosciuto"
+    },
+    "simple": {
+      "title": "Ethernet IP passthrough",
+      "description": "Pass the carrier IP address to an Ethernet router. NAT stays enabled to help preserve local modem access.",
+      "state": "Passthrough",
+      "nat": "NAT",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "unknown": "Unknown",
+      "enable": "Enable Ethernet IP passthrough",
+      "disable": "Disable",
+      "warning": "The connection may temporarily drop. If you cannot reconnect and confirm within two minutes after application, QManager attempts to restore the previous mode. Keep an independent access method available.",
+      "apply": "Apply",
+      "cancel": "Cancel",
+      "pending": "Applying or waiting for confirmation. Reconnect if necessary.",
+      "verify": "Check internet and local modem access before confirming. Otherwise wait for automatic rollback.",
+      "confirm": "Confirm connection works",
+      "rolled_back": "Previous mode restored.",
+      "failed": "The transaction could not be completed. Check the modem via SSH or USB before trying again.",
+      "read_error": "Connection or read failed. Reconnecting automatically; no writes will be retried.",
+      "unsupported": "The modem did not report a supported automatic Ethernet or router configuration. No changes will be made.",
+      "link": "Connection state",
+      "active": "Active",
+      "inactive": "Inactive"
     }
   },
   "networkEvents": {
@@ -2605,10 +2629,10 @@
       "load_failed": "Impossibile caricare il registro delle interruzioni"
     },
     "range": {
-      "label": "Periodo",
       "7": "7 giorni",
       "30": "30 giorni",
-      "90": "90 giorni"
+      "90": "90 giorni",
+      "label": "Periodo"
     },
     "none": "Nessuna interruzione in questo periodo.",
     "dur_s": "{{n}} s",

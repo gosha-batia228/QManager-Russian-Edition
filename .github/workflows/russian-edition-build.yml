@@ -15,6 +15,7 @@ jobs:
         with:
           go-version: 'stable'
       - run: bun install --frozen-lockfile
+      - run: sh scripts-dev/test-ippt-safe.sh
       - run: bun run i18n:check
       - run: bun run build
       - run: bunx tsc --noEmit
@@ -50,4 +51,4 @@ jobs:
             echo "Release already exists; refusing to overwrite it."
             exit 0
           fi
-          gh release create "$tag" qmanager.tar.gz sha256sum.txt --target "$GITHUB_SHA" --prerelease --title "QManager Russian Edition $tag" --notes "Тестовый релиз на базе QManager Extended v0.1.19-eu.6. Встроенный русский язык, единый AT-терминал, локализованные события и журнал активности, уточнённый статус шлюза LAN. Сборка и контрольная сумма проверены автоматически. Перед стабильным релизом требуется проверка на реальном модеме."
+          gh release create "$tag" qmanager.tar.gz sha256sum.txt --target "$GITHUB_SHA" --prerelease --title "QManager Russian Edition $tag" --notes "Тестовый релиз ru.2 на базе QManager Extended v0.1.19-eu.6. Упрощённый Ethernet IP Passthrough: включение и выключение, автоматический выбор устройства, NAT=1, чтение реального состояния, независимый от HTTP процесс и двухминутное подтверждение с попыткой отката. Добавлен шаг первоначальной настройки, английская и русская локализации. Резервное копирование не переключает сетевой режим. Сохранены улучшения ru.1. ВНИМАНИЕ: проверка на реальном модеме ещё не выполнена; тестировать только при доступном USB/ADB. Для встроенного обновления включить показ предварительных выпусков."

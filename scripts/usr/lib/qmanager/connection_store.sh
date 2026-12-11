@@ -279,86 +279,12 @@ conn_at_write() {
 # conn_ippt_apply <mode> <mac> <nat> <usb> <dns> — validated values: AT writes in
 # the CGI's order, then ippt_config.json. The reboot is the caller's.
 conn_ippt_apply() {
-    local _mode="$1" _mac="$2" _nat="$3" _usb="$4" _dns="$5" _dns_cmd _tmp
-    CMD_GAP="${CMD_GAP:-0.2}"
-
-    case "$_mode" in
-        disabled)
-            if ! conn_at_write 'AT+QMAP="MPDN_rule",0'; then
-                qlog_error "MPDN_rule disable failed (rc=$_aw_rc): $_aw_out"
-                IPPT_ERR_CODE="mpdn_rule_failed"; IPPT_ERR_DETAIL="Failed to reset MPDN_rule"
-                return 1
-            fi
-            sleep "$CMD_GAP"
-            # WAC reset is required when disabling; non-fatal.
-            if ! conn_at_write 'AT+QMAPWAC=1'; then
-                qlog_warn "QMAPWAC=1 failed (non-fatal, rc=$_aw_rc): $_aw_out"
-            fi
-            ;;
-        eth)
-            if ! conn_at_write "AT+QMAP=\"MPDN_rule\",0,1,0,1,1,\"${_mac}\""; then
-                qlog_error "MPDN_rule ETH failed (rc=$_aw_rc): $_aw_out"
-                IPPT_ERR_CODE="mpdn_rule_failed"; IPPT_ERR_DETAIL="Failed to set ETH passthrough rule"
-                return 1
-            fi
-            ;;
-        usb)
-            if ! conn_at_write "AT+QMAP=\"MPDN_rule\",0,1,0,3,1,\"${_mac}\""; then
-                qlog_error "MPDN_rule USB failed (rc=$_aw_rc): $_aw_out"
-                IPPT_ERR_CODE="mpdn_rule_failed"; IPPT_ERR_DETAIL="Failed to set USB passthrough rule"
-                return 1
-            fi
-            ;;
-    esac
-
-    sleep "$CMD_GAP"
-
-    if ! conn_at_write "AT+QMAP=\"IPPT_NAT\",${_nat}"; then
-        qlog_error "IPPT_NAT failed (rc=$_aw_rc): $_aw_out"
-        IPPT_ERR_CODE="ippt_nat_failed"; IPPT_ERR_DETAIL="Failed to set IPPT NAT mode"
-        return 1
-    fi
-
-    sleep "$CMD_GAP"
-
-    if ! conn_at_write "AT+QCFG=\"usbnet\",${_usb}"; then
-        qlog_error "QCFG usbnet failed (rc=$_aw_rc): $_aw_out"
-        IPPT_ERR_CODE="usbnet_failed"; IPPT_ERR_DETAIL="Failed to set USB modem protocol"
-        return 1
-    fi
-
-    sleep "$CMD_GAP"
-
-    case "$_dns" in
-        enabled)  _dns_cmd='AT+QMAP="DHCPV4DNS","enable"' ;;
-        disabled) _dns_cmd='AT+QMAP="DHCPV4DNS","disable"' ;;
-    esac
-
-    if ! conn_at_write "$_dns_cmd"; then
-        qlog_error "DHCPV4DNS failed (rc=$_aw_rc): $_aw_out"
-        IPPT_ERR_CODE="dhcpv4dns_failed"; IPPT_ERR_DETAIL="Failed to set DNS offloading"
-        return 1
-    fi
-
-    qlog_info "All settings applied — saving config"
-
-    # Authoritative source for the GET after reboot (atomic temp + mv).
-    mkdir -p /etc/qmanager
-    _tmp="${IPPT_CONFIG}.tmp"
-    if jq -n \
-        --arg mode "$_mode" \
-        --arg mac  "$_mac" \
-        --arg nat  "$_nat" \
-        --arg usb  "$_usb" \
-        --arg dns  "$_dns" \
-        '{mode:$mode, mac:$mac, nat:$nat, usb_mode:$usb, dns_proxy:$dns}' \
-        > "$_tmp" 2>/dev/null; then
-        mv "$_tmp" "$IPPT_CONFIG" 2>/dev/null || { rm -f "$_tmp"; qlog_warn "Failed to save ippt_config.json"; }
-    else
-        rm -f "$_tmp"
-        qlog_warn "Failed to write ippt_config.json (non-fatal)"
-    fi
-    return 0
+    # Restoring a network mode without a reachable client cannot be confirmed.
+    # Preserve the running connection; the dedicated UI runs the guarded transaction.
+    IPPT_ERR_CODE="apply_failed"
+    IPPT_ERR_DETAIL="IP passthrough changes require confirmation on the IP passthrough page"
+    qlog_warn "$IPPT_ERR_DETAIL"
+    return 1
 }
 
 # =============================================================================

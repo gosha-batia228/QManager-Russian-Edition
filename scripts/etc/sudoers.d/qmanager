@@ -178,3 +178,9 @@ www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_sim_registry_apply
 www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_dns_apply
 # Remote access: DDNS update and certificate (fixed verbs).
 www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_remote_mgr
+
+# Validated fixed IP passthrough transaction verbs; internal worker refuses sudo.
+www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_ippt_safe start eth
+www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_ippt_safe start disabled
+www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_ippt_safe confirm
+www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_ippt_safe status

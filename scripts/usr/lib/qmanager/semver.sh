@@ -29,6 +29,20 @@ EOF
     [ "$a3" -gt "$b3" ] 2>/dev/null && return 0
     [ "$a3" -lt "$b3" ] 2>/dev/null && return 2
 
+    # Russian Edition preserves the numeric EU build and its own revision.
+    local ar br ae be
+    ar=$(printf '%s\n' "$a_pre" | sed -n 's/^eu\.[0-9][0-9]*-ru\.\([0-9][0-9]*\)$/\1/p')
+    br=$(printf '%s\n' "$b_pre" | sed -n 's/^eu\.[0-9][0-9]*-ru\.\([0-9][0-9]*\)$/\1/p')
+    if [ -n "$ar" ] && [ -n "$br" ]; then
+        ae=${a_pre#eu.}; ae=${ae%%-ru.*}
+        be=${b_pre#eu.}; be=${be%%-ru.*}
+        [ "$ae" -gt "$be" ] && return 0
+        [ "$ae" -lt "$be" ] && return 2
+        [ "$ar" -gt "$br" ] && return 0
+        [ "$ar" -lt "$br" ] && return 2
+        return 1
+    fi
+
     # EU edition: "-eu.N" is a later build of the same base (v0.1.17-eu.2 > v0.1.17), compared by N.
     local a_eu="" b_eu=""
     case "$a_pre" in eu|eu.*) a_eu="${a_pre#eu}"; a_eu="${a_eu#.}"; a_eu="${a_eu:-0}" ;; esac

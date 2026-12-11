@@ -1,0 +1,13 @@
+[Unit]
+Description=QManager IP passthrough boot safety check
+After=qmanager-atd.service opt.mount
+Wants=qmanager-atd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/qmanager_ippt_safe boot
+TimeoutStartSec=180
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
