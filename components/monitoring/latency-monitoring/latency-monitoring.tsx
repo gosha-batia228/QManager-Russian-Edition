@@ -6,11 +6,9 @@ import { useTranslation } from "react-i18next";
 import { MonitoringPageHeader } from "@/components/monitoring/page-header";
 import { staggerContainer, staggerItem } from "@/lib/motion";
 
-import { resolveCuts } from "./derive";
 import { HistoryCard } from "./history-card";
 import { NowCard } from "./now-card";
 import { PAGE_ROOT, PAIR } from "./shapes";
-import { SitesCard } from "./sites-card";
 import { useLatencyMonitoring } from "./use-latency-monitoring";
 
 const LatencyMonitoringComponent = () => {
@@ -58,12 +56,6 @@ const LatencyMonitoringComponent = () => {
         />
       </motion.div>
 
-      <motion.div variants={staggerItem}>
-        <SitesCard
-          cuts={resolveCuts(connectivity)}
-          linkDown={!unreachable && connectivity?.status === "disconnected"}
-        />
-      </motion.div>
     </motion.div>
   );
 };

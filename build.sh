@@ -101,7 +101,7 @@ SYSTEMD_SCRIPTS_DIR="$SCRIPTS_DIR/etc/systemd/system"
 # shipped rather than conditionally built — so it belongs in this list too.
 # qmanager-dpi / qmanager-dpi-ensure are the Traffic Engine units — always
 # shipped, so they belong here as well.
-CORE_SERVICES="lighttpd qmanager-firewall qmanager-setup qmanager-ping qmanager-poller qmanager-ttl qmanager-mtu qmanager-imei-check qmanager-watchcat qmanager-tower-failover qmanager-auto-update qmanager-dpi qmanager-dpi-ensure qmanager-atd"
+CORE_SERVICES="lighttpd qmanager-firewall qmanager-setup qmanager-ping qmanager-poller qmanager-ttl qmanager-mtu qmanager-imei-check qmanager-watchcat qmanager-tower-failover qmanager-auto-update qmanager-atd"
 LINT_ERRORS=0
 
 for svc in $CORE_SERVICES; do
@@ -119,17 +119,10 @@ if [ ! -f "$SYSTEMD_SCRIPTS_DIR/qmanager-auto-update.timer" ]; then
   LINT_ERRORS=$((LINT_ERRORS + 1))
 fi
 
-# qmanager-dpi-ensure.timer is the same static-installer shape — shipped by
-# the installer, symlinked into timers.target.wants unconditionally.
-if [ ! -f "$SYSTEMD_SCRIPTS_DIR/qmanager-dpi-ensure.timer" ]; then
-  printf "  ${RED}MISSING:${NC} qmanager-dpi-ensure.timer not found in scripts/etc/systemd/system/\n"
-  LINT_ERRORS=$((LINT_ERRORS + 1))
-fi
-
 if [ "$LINT_ERRORS" -gt 0 ]; then
   fail "Lint failed with $LINT_ERRORS missing service unit(s)"
 fi
-step "Lint passed ($CORE_SERVICES + qmanager-auto-update.timer + qmanager-dpi-ensure.timer)"
+step "Lint passed ($CORE_SERVICES + qmanager-auto-update.timer)"
 
 step "Copying bundled dependencies..."
 mkdir -p "$STAGING_DIR/dependencies"
@@ -137,10 +130,6 @@ cp "$DEPS_DIR/qmanager_atd" "$STAGING_DIR/dependencies/qmanager_atd"
 cp "$DEPS_DIR/jq.ipk"      "$STAGING_DIR/dependencies/jq.ipk"
 cp "$DEPS_DIR"/dropbear_*.ipk "$STAGING_DIR/dependencies/"
 chmod 755 "$STAGING_DIR/dependencies/qmanager_atd"
-
-# Discord bot binary — built fresh on every package run via build-discord-bot.sh.
-DISCORD_BUILT="$ROOT_DIR/qmanager-build/bin/qmanager_discord"
-[ -f "$ROOT_DIR/build-discord-bot.sh" ] || fail "build-discord-bot.sh missing — required to build qmanager_discord"
 
 # Locate Go's absolute executable path. bun on Windows can spawn a bash with
 # inconsistent PATH and command-lookup behavior, so don't rely on `command -v`.
@@ -197,15 +186,6 @@ locate_go_exe() {
 }
 GO_EXE=$(locate_go_exe) \
     || fail "Go not found — install from https://go.dev/dl/ (verify with: where.exe go in PowerShell)"
-
-step "Building Discord bot (using $GO_EXE)..."
-( cd "$ROOT_DIR" && GO_EXE="$GO_EXE" ./build-discord-bot.sh ) \
-    || fail "build-discord-bot.sh failed"
-
-[ -f "$DISCORD_BUILT" ] || fail "Build reported success but $DISCORD_BUILT not found"
-cp "$DISCORD_BUILT" "$STAGING_DIR/dependencies/qmanager_discord"
-chmod 755 "$STAGING_DIR/dependencies/qmanager_discord"
-step "Staged Discord bot binary"
 
 step "Building DNS Privacy forwarder (using $GO_EXE)..."
 ( cd "$ROOT_DIR" && GO_EXE="${DNSGUARD_GO_EXE:-$GO_EXE}" ./build-dnsguard.sh ) \

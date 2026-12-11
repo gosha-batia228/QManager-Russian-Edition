@@ -80,7 +80,6 @@ QManager — преемник [SimpleAdmin](https://github.com/dr-dolomite/simpl
 - Установка и управление Tailscale из интерфейса: список узлов, предупреждения, автозапуск, переключатель Tailscale SSH с учётом ACL.
 - Встроенный межсетевой экран ограничивает доступ к веб-интерфейсу (80/443) доверенными интерфейсами и учитывает Tailscale; включён по умолчанию.
 
-Переключатель Tailscale SSH применяется при каждом переподключении, в том числе после `tailscale up --reset`. Изменения через CLI или перенесённые из SimpleAdmin могут не отображаться в интерфейсе. Для синхронизации выключите и снова включите переключатель.
 
 ### Надёжность и оповещения
 
@@ -264,7 +263,6 @@ build.sh                     — сборка архива и контрольн
 | qmanager-auto-update | Автоматическая проверка обновлений |
 | qmanager-cfun-fix | Восстановление радио при загрузке |
 | qmanager-console | Веб-консоль ttyd |
-| qmanager-discord | Необязательный бот Discord |
 | qmanager-dpi | Управление трафиком (tpws) |
 | qmanager-dpi-ensure | Восстановление правила перенаправления трафика |
 | qmanager-ethernet | Применение скорости Ethernet |
@@ -277,7 +275,6 @@ build.sh                     — сборка архива и контрольн
 | qmanager-scenario-schedule | Сценарии подключения по расписанию |
 | qmanager-scheduled-reboot | Перезагрузки по расписанию |
 | qmanager-setup | Подготовка каталогов и настроек |
-| qmanager-sites | Мониторинг сайтов |
 | qmanager-sms-forward | Пересылка SMS |
 | qmanager-sms-storage | Восстановление маршрутизации SMS |
 | qmanager-tower-failover | Восстановление фиксации соты |

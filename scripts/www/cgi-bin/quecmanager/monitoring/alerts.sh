@@ -180,30 +180,13 @@ if [ "$REQUEST_METHOD" = "GET" ]; then
         phone: (.recipient_phone // "" | tostring)
     }')
     # Marker boolean only for the password and token: neither is readable from here.
-    email_j=$(cfg_json "$EMAIL_CONFIG" '{
-        enabled: ((.enabled | tostring) == "true"),
-        sender: (.sender_email // "" | tostring),
-        recipient: (.recipient_email // "" | tostring),
-        pw_set: (.app_password_set == true)
-    }')
-    discord_j=$(cfg_json "$DISCORD_CONFIG" '{
-        enabled: ((.enabled | tostring) == "true"),
-        owner: (.owner_discord_id // "" | tostring),
-        token_set: (.token_set == true)
-    }')
-
-    telegram_j=$(cfg_json "$TELEGRAM_CONFIG" '{
-        enabled: ((.enabled | tostring) == "true"),
-        chat: (.chat_id // "" | tostring),
-        token_set: (.token_set == true),
-        commands: (.commands == true),
-        redact: (.redact == true)
-    }')
-
+    email_j='{"enabled":false}'
+    discord_j='{"enabled":false}'
+    telegram_j='{"enabled":false}'
     msmtp_installed="false"
-    command -v msmtp >/dev/null 2>&1 && msmtp_installed="true"
+    :
     curl_installed="false"
-    command -v curl >/dev/null 2>&1 && curl_installed="true"
+    :
 
     # Connected only while the daemon's 30 s heartbeat is fresh: a crashed daemon leaves the
     # last "connected":true in the file.
@@ -348,40 +331,9 @@ if [ "$REQUEST_METHOD" = "POST" ]; then
         sms_phone_in=$(printf '%s' "$POST_DATA" | jq -r '.sms.recipient_phone // ""' 2>/dev/null)
         sms_threshold_in=$(printf '%s' "$POST_DATA" | jq -r --arg d "$cur_wait" '.sms.threshold_minutes // $d' 2>/dev/null)
 
-        email_enabled_in=$(printf '%s' "$POST_DATA" | jq -r '.email.enabled // false' 2>/dev/null)
-        email_sender_in=$(printf '%s' "$POST_DATA" | jq -r '.email.sender_email // ""' 2>/dev/null)
-        email_recipient_in=$(printf '%s' "$POST_DATA" | jq -r '.email.recipient_email // ""' 2>/dev/null)
-        email_password_in=$(printf '%s' "$POST_DATA" | jq -r '.email.app_password // empty' 2>/dev/null)
-        email_threshold_in=$(printf '%s' "$POST_DATA" | jq -r --arg d "$cur_wait" '.email.threshold_minutes // $d' 2>/dev/null)
-
-        discord_enabled_in=$(printf '%s' "$POST_DATA" | jq -r '.discord.enabled // false' 2>/dev/null)
-        discord_owner_in=$(printf '%s' "$POST_DATA" | jq -r '.discord.owner_discord_id // ""' 2>/dev/null)
-        discord_threshold_in=$(printf '%s' "$POST_DATA" | jq -r --arg d "$cur_wait" '.discord.threshold_minutes // $d' 2>/dev/null)
-        discord_token_in=$(printf '%s' "$POST_DATA" | jq -r '.discord.bot_token // empty' 2>/dev/null)
-
-        # Telegram: a client that predates the channel omits the block; keep what is saved.
-        _tg_prev_enabled="false"; _tg_prev_chat=""; _existing_telegram_token_set="false"; _tg_prev_commands="false"; _tg_prev_redact="false"
-        if [ -f "$TELEGRAM_CONFIG" ]; then
-            _tg_prev_commands=$(jq -r '(.commands == true) | tostring' "$TELEGRAM_CONFIG" 2>/dev/null)
-            _tg_prev_redact=$(jq -r '(.redact == true) | tostring' "$TELEGRAM_CONFIG" 2>/dev/null)
-            _tg_prev_enabled=$(jq -r '(.enabled == true) | tostring' "$TELEGRAM_CONFIG" 2>/dev/null)
-            _tg_prev_chat=$(jq -r '.chat_id // "" | tostring' "$TELEGRAM_CONFIG" 2>/dev/null)
-            [ "$(jq -r '.token_set == true' "$TELEGRAM_CONFIG" 2>/dev/null)" = "true" ] && _existing_telegram_token_set="true"
-        fi
-        if [ "$(printf '%s' "$POST_DATA" | jq -r 'has("telegram")' 2>/dev/null)" = "true" ]; then
-            telegram_enabled_in=$(printf '%s' "$POST_DATA" | jq -r '.telegram.enabled // false' 2>/dev/null)
-            telegram_chat_in=$(printf '%s' "$POST_DATA" | jq -r '.telegram.chat_id // "" | tostring' 2>/dev/null)
-            telegram_token_in=$(printf '%s' "$POST_DATA" | jq -r '.telegram.bot_token // empty' 2>/dev/null)
-            telegram_commands_in=$(printf '%s' "$POST_DATA" | jq -r --arg p "$_tg_prev_commands" 'if (.telegram | has("commands")) then (.telegram.commands | tostring) else $p end' 2>/dev/null)
-            telegram_redact_in=$(printf '%s' "$POST_DATA" | jq -r --arg p "$_tg_prev_redact" 'if (.telegram | has("redact")) then (.telegram.redact | tostring) else $p end' 2>/dev/null)
-        else
-            telegram_commands_in="$_tg_prev_commands"
-            telegram_redact_in="$_tg_prev_redact"
-            telegram_enabled_in="$_tg_prev_enabled"
-            telegram_chat_in="$_tg_prev_chat"
-            telegram_token_in=""
-        fi
-
+        email_enabled_in=false; discord_enabled_in=false; telegram_enabled_in=false
+        email_threshold_in="$cur_wait"; discord_threshold_in="$cur_wait"
+        telegram_commands_in=false; telegram_redact_in=false
         routing_in=$(printf '%s' "$POST_DATA" | jq -c '.routing.events // empty' 2>/dev/null)
 
         # Optional top-level wait; absent (old clients) keeps the per-channel rule below.
@@ -428,61 +380,6 @@ if [ "$REQUEST_METHOD" = "POST" ]; then
             fi
         fi
 
-        # --- Email: shape + marker carry-forward -------------------------------
-        # The password itself is out of reach now (0700 root:root). All this
-        # endpoint can know is the NON-SECRET marker written by the helper —
-        # which is also what it must carry forward when the user saves without
-        # re-typing a password.
-        _existing_email_pw_set=$(mv_alert_email_pw_set)
-
-        if [ "$email_enabled_in" = "true" ]; then
-            if ! _r=$(mv_check_email_fields "$email_sender_in" "$email_recipient_in" "$email_password_in"); then
-                cgi_error "invalid_email" "$_r"
-                exit 0
-            fi
-            # Required unless already set: a saved password stays in place when
-            # the user edits some other field, so only demand one when nothing
-            # is stored yet. Slug unchanged so the frontend handling still fires.
-            if [ -z "$email_password_in" ] && [ "$_existing_email_pw_set" != "true" ]; then
-                cgi_error "missing_app_password" "email.app_password is required unless one is already saved"
-                exit 0
-            fi
-        fi
-
-        # --- Discord: owner id + marker carry-forward --------------------------
-        # Previous state decides below whether the daemon needs a restart.
-        mv_alert_discord_prev
-        _existing_discord_token_set="$MV_DP_TOKEN"
-        _existing_discord_enabled="$MV_DP_EN"
-        _existing_discord_owner="$MV_DP_OWNER"
-
-        if [ "$discord_enabled_in" = "true" ]; then
-            if ! _r=$(mv_check_discord_owner "$discord_owner_in"); then
-                cgi_error "invalid_discord_id" "$_r"
-                exit 0
-            fi
-            if [ -z "$discord_token_in" ] && [ "$_existing_discord_token_set" != "true" ]; then
-                cgi_error "missing_bot_token" "discord.bot_token is required unless one is already saved"
-                exit 0
-            fi
-        fi
-
-        # --- Telegram: chat id shape + token marker carry-forward ---------------
-        if [ "$telegram_enabled_in" = "true" ]; then
-            . /usr/lib/qmanager/telegram_alerts.sh 2>/dev/null
-            if ! command -v _ta_valid_chat_id >/dev/null 2>&1 || ! _ta_valid_chat_id "$telegram_chat_in"; then
-                cgi_error "invalid_telegram_chat" "telegram.chat_id must be a numeric chat ID or an @channel name"
-                exit 0
-            fi
-            if [ -z "$telegram_token_in" ] && [ "$_existing_telegram_token_set" != "true" ]; then
-                cgi_error "missing_telegram_token" "telegram.bot_token is required unless one is already saved"
-                exit 0
-            fi
-        fi
-        case "$telegram_token_in" in
-            *[[:cntrl:]]*) cgi_error "invalid_value" "telegram.bot_token must not contain control characters"; exit 0 ;;
-        esac
-
         # --- Routing: merge over defaults, then hard-clamp connection_lost -----
         # (connection_lost.email / connection_lost.discord are ALWAYS false —
         # server-authoritative regardless of what the client submits, mirroring
@@ -502,94 +399,6 @@ if [ "$REQUEST_METHOD" = "POST" ]; then
             exit 0
         fi
 
-        # --- Write email config (atomic, NO secret) ----------------------------
-        # Ordering matters: the JSON goes down FIRST, carrying the existing
-        # marker forward, and only then does the helper run. The helper reads
-        # sender_email out of this file to render msmtprc, and it owns the
-        # marker — so writing afterwards would clobber whatever it just set.
-        mv_alert_write_email "$email_enabled_in" "$email_sender_in" "$email_recipient_in" "$_existing_email_pw_set" "$new_wait"
-        if [ $? -eq 1 ]; then
-            cgi_error "write_failed" "Failed to write email config"
-            exit 0
-        fi
-
-        # Store a newly-typed password, or re-render msmtprc from the stored one
-        # (a sender_email change alone still has to be templated into msmtprc).
-        if [ -n "$email_password_in" ]; then
-            if ! secret_helper set email_app_password "$email_password_in"; then
-                email_password_in=""
-                root_helper_fail "The privileged secret helper could not store the email app password"
-                exit 0
-            fi
-        else
-            if ! secret_helper refresh email_app_password; then
-                root_helper_fail "The privileged secret helper could not regenerate the msmtp configuration"
-                exit 0
-            fi
-        fi
-        email_password_in=""
-
-        # --- Write Discord config (atomic, NO secret) + drive service state -----
-        mv_alert_write_discord "$discord_enabled_in" "$discord_owner_in" "$new_wait" "$_existing_discord_token_set"
-        if [ $? -eq 1 ]; then
-            cgi_error "write_failed" "Failed to write Discord config"
-            exit 0
-        fi
-
-        # Store the token BEFORE the service restart below — the daemon reads
-        # the secret file at startup, so restarting first would race it against
-        # a token that is not on disk yet.
-        _discord_token_new=0
-        if [ -n "$discord_token_in" ]; then
-            if ! secret_helper set discord_bot_token "$discord_token_in"; then
-                discord_token_in=""
-                root_helper_fail "The privileged secret helper could not store the Discord bot token"
-                exit 0
-            fi
-            _discord_token_new=1
-        fi
-        discord_token_in=""
-
-        # The daemon caches token/owner/dmChannel in memory at startup, so it is restarted when
-        # one of those changed (or it was just enabled); an unrelated save leaves it connected.
-        mv_alert_discord_service "$discord_enabled_in" "$_existing_discord_enabled" "$discord_owner_in" "$_existing_discord_owner" "$_discord_token_new"
-        _discord_svc_err="$MV_DISCORD_SVC_ERR"
-        _discord_restart_err="$MV_DISCORD_RESTART_ERR"
-
-        # --- Write Telegram config (atomic, NO token), then store a new token ---
-        # The JSON goes first: the helper writes token_set into this file.
-        if ! jq -n \
-            --argjson enabled "$telegram_enabled_in" \
-            --arg chat_id "$telegram_chat_in" \
-            --argjson threshold_minutes "$new_wait" \
-            --argjson token_set "$_existing_telegram_token_set" \
-            --argjson commands "$telegram_commands_in" \
-            --argjson redact "$telegram_redact_in" \
-            '{enabled:$enabled, chat_id:$chat_id, threshold_minutes:$threshold_minutes, token_set:$token_set, commands:$commands, redact:$redact}' \
-            > "${TELEGRAM_CONFIG}.tmp"; then
-            rm -f "${TELEGRAM_CONFIG}.tmp"
-            cgi_error "write_failed" "Failed to write Telegram config"
-            exit 0
-        fi
-        mv "${TELEGRAM_CONFIG}.tmp" "$TELEGRAM_CONFIG"
-        if [ -n "$telegram_token_in" ]; then
-            if ! secret_helper set telegram_bot_token "$telegram_token_in"; then
-                telegram_token_in=""
-                root_helper_fail "The privileged helper could not store the Telegram bot token"
-                exit 0
-            fi
-        fi
-        telegram_token_in=""
-
-        # --- Telegram commands: the bot rereads the config and token on every long poll ---
-        if [ "$telegram_enabled_in" = "true" ] && [ "$telegram_commands_in" = "true" ]; then
-            svc_enable qmanager_telegram_bot >/dev/null 2>&1 || qlog_warn "svc_enable qmanager_telegram_bot failed"
-            svc_is_running qmanager_telegram_bot || { svc_reset_failed qmanager_telegram_bot; svc_restart qmanager_telegram_bot; }
-        else
-            svc_stop qmanager_telegram_bot
-            svc_disable qmanager_telegram_bot >/dev/null 2>&1
-        fi
-
         # --- Write routing config (atomic, wrapped under version+events) -------
         mv_alert_write_routing "$routing_final"
         if [ $? -eq 1 ]; then
@@ -601,14 +410,6 @@ if [ "$REQUEST_METHOD" = "POST" ]; then
         mv_alert_touch_reload
 
         qlog_info "Centralized alert settings saved: sms=$sms_enabled_in email=$email_enabled_in discord=$discord_enabled_in telegram=$telegram_enabled_in"
-        if [ -n "$_discord_restart_err" ]; then
-            cgi_error "service_restart_failed" "$_discord_restart_err"
-            exit 0
-        fi
-        if [ -n "$_discord_svc_err" ]; then
-            cgi_error "service_enable_failed" "$_discord_svc_err"
-            exit 0
-        fi
         cgi_success
         exit 0
     fi
@@ -643,69 +444,8 @@ if [ "$REQUEST_METHOD" = "POST" ]; then
                     cgi_error "send_failed" "Failed to send test SMS. Check signal, SIM credits, and recipient number."
                 fi
                 ;;
-            email)
-                # Unlike sms) and discord), this branch cannot do the work
-                # itself any more. msmtprc holds the plaintext app password and
-                # now lives 0600 root:root inside a 0700 dir, so www-data can
-                # neither read it nor even stat it — a `[ -f ]` precondition
-                # here could not tell "absent" from "forbidden". The whole send,
-                # including its NDJSON log entry, happens root-side.
-                #
-                # No precondition is duplicated here on purpose: the helper's
-                # _ea_read_config is the single authority on whether email is
-                # configured, and two checks that can disagree are worse than
-                # one that cannot. Slugs (library_missing / not_configured /
-                # msmtp_missing / send_failed) come straight back from the
-                # helper, so the frontend's handling and i18n are unchanged.
-                if root_helper_call "$EMAIL_SEND_HELPER" test; then
-                    cgi_success
-                else
-                    root_helper_fail "Failed to send test email. Check msmtp configuration and network connectivity."
-                fi
-                ;;
-            discord)
-                . /usr/lib/qmanager/discord_alerts.sh 2>/dev/null || {
-                    cgi_error "library_missing" "Discord alerts library not found"
-                    exit 0
-                }
-                if [ ! -f "$DISCORD_CONFIG" ]; then
-                    cgi_error "not_configured" "Discord alerts must be configured before sending a test"
-                    exit 0
-                fi
-                _d_enabled=$(jq -r '(.enabled) | if . == null then "false" else tostring end' "$DISCORD_CONFIG" 2>/dev/null)
-                if [ "$_d_enabled" != "true" ]; then
-                    cgi_error "not_configured" "Discord alerts must be enabled before sending a test"
-                    exit 0
-                fi
-                if ! da_is_running; then
-                    cgi_error "bot_not_running" "Discord bot service is not running"
-                    exit 0
-                fi
-                _d_owner=$(jq -r '.owner_discord_id // ""' "$DISCORD_CONFIG" 2>/dev/null)
-                _d_recipient="discord:${_d_owner:-unknown}"
-                if discord_dispatch_message "[QManager] Test alert - your Discord alert configuration is working." "test" "$_d_recipient"; then
-                    # Success is NOT logged here — the daemon logs it once it
-                    # actually completes the Discord API call (fire-and-forget
-                    # hand-off, see discord_alerts.sh).
-                    cgi_success
-                else
-                    _ts=$(date "+%Y-%m-%d %H:%M:%S")
-                    jq -n -c --arg ts "$_ts" --arg rcpt "$_d_recipient" \
-                        '{timestamp:$ts, trigger:"test", status:"failed", recipient:$rcpt}' \
-                        >> "$DISCORD_LOG" 2>/dev/null
-                    cgi_error "send_failed" "Failed to hand off the test message to the Discord bot"
-                fi
-                ;;
-            telegram)
-                # The token is root-only, so the whole send and its log row happen root-side.
-                if root_helper_call "$TELEGRAM_SEND_HELPER" test; then
-                    cgi_success
-                else
-                    root_helper_fail "Failed to send the Telegram test message."
-                fi
-                ;;
             *)
-                cgi_error "invalid_channel" "channel must be one of: sms, email, discord, telegram"
+                cgi_error "invalid_channel" "Only SMS is supported"
                 ;;
         esac
         exit 0
@@ -719,9 +459,6 @@ if [ "$REQUEST_METHOD" = "POST" ]; then
         # aborting; 1970-stamped rows sort oldest, so they never displace real rows from the cap.
         set --
         [ -s "$SMS_LOG" ] && set -- "$@" "$SMS_LOG"
-        [ -s "$EMAIL_LOG" ] && set -- "$@" "$EMAIL_LOG"
-        [ -s "$DISCORD_LOG" ] && set -- "$@" "$DISCORD_LOG"
-        [ -s "$TELEGRAM_LOG" ] && set -- "$@" "$TELEGRAM_LOG"
         _log_out=""
         if [ "$#" -gt 0 ]; then
             _log_out=$(jq -R -n -c --arg sms "$SMS_LOG" --arg email "$EMAIL_LOG" --arg telegram "$TELEGRAM_LOG" '
@@ -738,61 +475,6 @@ if [ "$REQUEST_METHOD" = "POST" ]; then
     fi
 
     # -------------------------------------------------------------------------
-    # action: install_msmtp — install msmtp via opkg (background)
-    # -------------------------------------------------------------------------
-    if [ "$ACTION" = "install_msmtp" ]; then
-        if [ -f "$MSMTP_INSTALL_PID" ] && pid_alive "$(cat "$MSMTP_INSTALL_PID" 2>/dev/null)"; then
-            cgi_error "already_running" "Installation already in progress"
-            exit 0
-        fi
-
-        if command -v msmtp >/dev/null 2>&1; then
-            cgi_error "already_installed" "msmtp is already installed"
-            exit 0
-        fi
-
-        qlog_info "Starting msmtp installation via opkg"
-
-        (
-            trap 'rm -f "$MSMTP_INSTALL_PID"' EXIT
-
-            printf '{"success":true,"status":"running","message":"Updating package lists..."}' > "$MSMTP_INSTALL_RESULT"
-            if ! $OPKG update >/dev/null 2>&1; then
-                printf '{"success":false,"status":"error","message":"Failed to update package lists","detail":"Check internet connection and package manager feeds"}' > "$MSMTP_INSTALL_RESULT"
-                exit 1
-            fi
-
-            printf '{"success":true,"status":"running","message":"Installing msmtp..."}' > "$MSMTP_INSTALL_RESULT"
-            if ! $OPKG install msmtp >/dev/null 2>&1; then
-                printf '{"success":false,"status":"error","message":"Package manager install failed","detail":"Package may not be available for this architecture"}' > "$MSMTP_INSTALL_RESULT"
-                exit 1
-            fi
-
-            if command -v msmtp >/dev/null 2>&1; then
-                printf '{"success":true,"status":"complete","message":"msmtp installed successfully"}' > "$MSMTP_INSTALL_RESULT"
-            else
-                printf '{"success":false,"status":"error","message":"Package installed but binary not found"}' > "$MSMTP_INSTALL_RESULT"
-            fi
-        ) </dev/null >/dev/null 2>&1 &
-        # $! is the background job; $$ inside the subshell is this CGI's PID.
-        echo $! > "$MSMTP_INSTALL_PID"
-
-        cgi_success
-        exit 0
-    fi
-
-    # -------------------------------------------------------------------------
-    # action: install_status — poll install_msmtp progress
-    # -------------------------------------------------------------------------
-    if [ "$ACTION" = "install_status" ]; then
-        if [ -f "$MSMTP_INSTALL_RESULT" ]; then
-            cat "$MSMTP_INSTALL_RESULT"
-        else
-            printf '{"success":true,"status":"idle"}'
-        fi
-        exit 0
-    fi
-
     # Unknown action
     cgi_error "unknown_action" "Unknown action: $ACTION"
     exit 0

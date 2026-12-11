@@ -12,10 +12,6 @@ Defaults:www-data secure_path="/opt/bin:/opt/sbin:/usr/bin:/usr/sbin:/bin:/sbin"
 # tailscaled is the one third-party unit www-data starts/stops (vpn/tailscale.sh),
 # granted as exact lines.
 www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_svc
-www-data ALL=(root) NOPASSWD: /bin/systemctl start tailscaled
-www-data ALL=(root) NOPASSWD: /bin/systemctl stop tailscaled
-www-data ALL=(root) NOPASSWD: /bin/systemctl restart tailscaled
-www-data ALL=(root) NOPASSWD: /bin/systemctl is-active tailscaled
 
 # Firewall rules (TTL, VPN firewall). The helper validates and applies the
 # ruleset itself; raw iptables is no longer granted.
@@ -27,13 +23,11 @@ www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_fw_apply
 # helper. The helper is root-owned in /usr/bin; the binary it installs goes
 # to /usrdata/qmanager/bin (root:root 0755, outside www-data's writable
 # /etc/qmanager) because the root systemd unit execs it.
-www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_dpi_install
 
 # Traffic Engine verification runner (two-phase speedtest behind
 # ?action=verify). Bare path; the helper validates its own single verb and
 # restores the engine on exit via a trap — a crashed run can never leave the
 # feature disabled.
-www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_dpi_verify
 
 # System reboot (used by system/reboot.sh, update installer). The empty "" pins
 # the grant to the no-argument form; all callers pass none.
@@ -84,7 +78,6 @@ www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_set_ssh_password
 # sudoers wildcard cannot express any of that, and the secret VALUE never
 # appears in argv — it is piped on stdin, because argv is world-readable via
 # /proc/<pid>/cmdline and that would recreate the very leak this fixes.
-www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_secret_set
 
 # Alert test email (Monitoring -> Alerts -> "Send test"). Consequence of the
 # grant above: msmtprc embeds the Gmail app password, so it moved into the same
@@ -100,32 +93,19 @@ www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_secret_set
 # The helper takes exactly one literal verb (`test`), reads nothing from stdin,
 # and the subject/body are canned constants — it cannot be driven to send
 # arbitrary content.
-www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_email_send
 
 # EU edition firewall helper: fixed verbs only (dump4/dump6 read-only, DNS Privacy rules).
 www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_eu_fw
 
 # Telegram test send: one literal verb, canned text; root only to read the bot token.
-www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_telegram_send
 
 # Rayhunter (optional): fixed verbs, pinned release, sha256-verified download.
 www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_rayhunter_mgr
 
 # Tailscale VPN management
-www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_tailscale_mgr
 # Exact argument forms used by vpn/tailscale.sh (`=` is backslash-escaped).
-www-data ALL=(root) NOPASSWD: /usrdata/tailscale/tailscale version
-www-data ALL=(root) NOPASSWD: /usrdata/tailscale/tailscale status --json
-www-data ALL=(root) NOPASSWD: /usrdata/tailscale/tailscale up --reset --accept-dns\=false
-www-data ALL=(root) NOPASSWD: /usrdata/tailscale/tailscale up --reset --accept-dns\=false --ssh
-www-data ALL=(root) NOPASSWD: /usrdata/tailscale/tailscale down
-www-data ALL=(root) NOPASSWD: /usrdata/tailscale/tailscale logout
-www-data ALL=(root) NOPASSWD: /usrdata/tailscale/tailscale set --ssh\=true
-www-data ALL=(root) NOPASSWD: /usrdata/tailscale/tailscale set --ssh\=false
 
 # Tailscale boot persistence (symlink-based)
-www-data ALL=(root) NOPASSWD: /bin/ln -sf /lib/systemd/system/tailscaled.service /lib/systemd/system/multi-user.target.wants/tailscaled.service
-www-data ALL=(root) NOPASSWD: /bin/rm -f /lib/systemd/system/multi-user.target.wants/tailscaled.service
 
 # Web console management
 www-data ALL=(root) NOPASSWD: /usr/bin/qmanager_console_mgr

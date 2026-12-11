@@ -20,7 +20,7 @@ CFG_BACKUP_FORMAT_MAJOR=1
 
 # Fixed apply order. A key with no collect_/apply_ pair in this build (e.g.
 # adaptive_polling before P7a) is reported as skipped:not_supported.
-CFG_BACKUP_APPLY_ORDER="system alerts quality sites adaptive_polling traffic_engine ethernet custom_dns ttl_mtu sms network_mode bands scenarios tower_lock apn profiles imei ip_passthrough lan watchdog"
+CFG_BACKUP_APPLY_ORDER="system alerts quality adaptive_polling ethernet custom_dns ttl_mtu sms network_mode bands scenarios tower_lock apn profiles imei ip_passthrough lan watchdog"
 
 # Pairs that must not travel together: the left section rewrites the right ones.
 CFG_BACKUP_MUTEX="scenarios:network_mode scenarios:bands profiles:apn profiles:ttl_mtu profiles:imei"
@@ -51,6 +51,7 @@ cfg_backup_valid_key() {
 # Known = this build has both halves for the key.
 cfg_backup_is_known_section() {
     cfg_backup_valid_key "$1" || return 1
+    case "$1" in sites|traffic_engine) return 1 ;; esac
     type "collect_$1" >/dev/null 2>&1 && type "apply_$1" >/dev/null 2>&1
 }
 

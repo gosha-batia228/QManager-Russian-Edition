@@ -490,9 +490,6 @@ fi
 # Alert channel transports (optional — non-fatal if missing). The per-channel
 # downtime timers were removed; these libs now expose only config parse +
 # send/test/log helpers, driven by alert_engine.sh below.
-. /usr/lib/qmanager/email_alerts.sh 2>/dev/null || {
-    qlog_warn "email_alerts.sh not found, email alerts disabled"
-}
 . /usr/lib/qmanager/sms_alerts.sh 2>/dev/null || {
     qlog_warn "sms_alerts.sh not found, SMS alerts disabled"
 }

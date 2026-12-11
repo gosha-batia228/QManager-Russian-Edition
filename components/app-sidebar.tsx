@@ -105,11 +105,6 @@ const navLocalNetwork: NavItem[] = [
     icon: "settings_ethernet",
   },
   {
-    t_key: "traffic_engine",
-    url: "/local-network/traffic-engine",
-    icon: "monitor",
-  },
-  {
     t_key: "dns_privacy",
     url: "/local-network/dns-privacy",
     icon: "dns",
@@ -145,7 +140,6 @@ const navMonitoring: NavItem[] = [
   { t_key: "alerts", url: "/monitoring/alerts", icon: "notifications" },
   { t_key: "watchdog", url: "/monitoring/watchdog", icon: "pets" },
   { t_key: "cell_guard", url: "/monitoring/cell-guard", icon: "shield" },
-  { t_key: "tailscale", url: "/monitoring/tailscale", icon: "vpn_lock" },
 ];
 
 // Donate opens a dialog; its onClick is injected at render.

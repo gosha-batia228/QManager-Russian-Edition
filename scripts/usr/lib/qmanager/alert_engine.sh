@@ -122,18 +122,7 @@ _ae_discord_enabled="false"
 _ae_discord_owner_id=""
 
 # --- Discord library (optional — poller does not source this on its own) ----
-. /usr/lib/qmanager/discord_alerts.sh 2>/dev/null || {
-    qlog_warn "alert_engine: discord_alerts.sh not found, Discord dispatch disabled"
-    discord_dispatch_message() { return 1; }
-    da_is_running() { return 1; }
-}
 
-. /usr/lib/qmanager/telegram_alerts.sh 2>/dev/null || {
-    qlog_warn "alert_engine: telegram_alerts.sh not found, Telegram dispatch disabled"
-    _ta_read_config() { _ta_enabled="false"; return 1; }
-    telegram_alert_send() { return 1; }
-    _ta_log_event() { :; }
-}
 
 # =============================================================================
 # _ae_uptime_secs — Monotonic clock (integer seconds), immune to NTP/NITZ steps
@@ -360,6 +349,7 @@ _ae_capable() {
 # =============================================================================
 _ae_effective_send() {
     local event="$1" channel="$2" routed
+    [ "$channel" = sms ] || return 1
 
     _ae_capable "$event" "$channel" || return 1
 
@@ -555,6 +545,7 @@ _ae_trim_discord_log() {
 # success, see _ae_log_discord_failed above). Returns the transport's rc.
 _ae_dispatch() {
     local channel="$1" trigger="$2" message="$3"
+    [ "$channel" = sms ] || return 1
     local rc=1 recipient="" status="failed"
 
     case "$channel" in
@@ -710,7 +701,6 @@ check_alerts() {
         _ae_load_all_config || return 0
     fi
     _ae_resolve_held_reboot
-    _ae_trim_discord_log
 
     # --- Reload flags (touched by the CGI on save) ---
     if [ -f "$_AE_ROUTING_RELOAD_FLAG" ]; then
@@ -718,29 +708,11 @@ check_alerts() {
         _ae_load_routing
         qlog_info "alert_engine: routing config reloaded"
     fi
-    if [ -f "$_EA_RELOAD_FLAG" ]; then
-        rm -f "$_EA_RELOAD_FLAG"
-        _ae_refresh_email
-        _ae_resolve_wait
-        qlog_info "alert_engine: email config reloaded"
-    fi
     if [ -f "$_SA_RELOAD_FLAG" ]; then
         rm -f "$_SA_RELOAD_FLAG"
         _ae_refresh_sms
         _ae_resolve_wait
         qlog_info "alert_engine: sms config reloaded"
-    fi
-    if [ -f "$_DA_RELOAD_FLAG" ]; then
-        rm -f "$_DA_RELOAD_FLAG"
-        _ae_read_discord_config
-        _ae_resolve_wait
-        qlog_info "alert_engine: discord config reloaded"
-    fi
-    if [ -f "${_TA_RELOAD_FLAG:-/tmp/qmanager_telegram_reload}" ]; then
-        rm -f "${_TA_RELOAD_FLAG:-/tmp/qmanager_telegram_reload}"
-        _ae_refresh_telegram
-        _ae_resolve_wait
-        qlog_info "alert_engine: telegram config reloaded"
     fi
 
     local now_up
@@ -808,10 +780,7 @@ _ae_load_all_config() {
     fi
     _ae_cfg_pending=0
     _ae_load_routing
-    _ae_refresh_email
     _ae_refresh_sms
-    _ae_read_discord_config
-    _ae_refresh_telegram
     _ae_resolve_wait
     return 0
 }

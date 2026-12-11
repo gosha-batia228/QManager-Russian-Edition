@@ -106,7 +106,7 @@ SRC_DEPS="$INSTALL_DIR/dependencies"
 OPKG="/opt/bin/opkg"
 
 # Optional packages (not bundled — installed from Entware if available)
-OPTIONAL_PACKAGES="msmtp"
+OPTIONAL_PACKAGES=""
 
 # Two-phase version write: written at preflight, finalized at the end
 VERSION_PENDING="/etc/qmanager/VERSION.pending"
@@ -123,7 +123,7 @@ SSH_BOOTSTRAP_PASSWORD=""  # printed once by print_summary; never logged
 LOG_FILE="/tmp/qmanager_install.log"
 
 # Services gated on config: only re-enable if they were already enabled.
-UCI_GATED_SERVICES="qmanager-watchcat qmanager-tower-failover qmanager-discord qmanager-sms-forward qmanager-rayhunter qmanager-dnsguard qmanager-telegram-bot"
+UCI_GATED_SERVICES="qmanager-watchcat qmanager-tower-failover qmanager-sms-forward qmanager-rayhunter qmanager-dnsguard"
 
 # Conflict packages that must be removed before installing
 CONFLICT_PACKAGES="socat socat-at-bridge"
@@ -1064,21 +1064,6 @@ install_bundled_binaries() {
         warn "Model unknown — qmanager-atd unit left as is, qcmd runs AT in-process"
     fi
 
-    # --- qmanager_discord (optional Discord bot binary) -----------------------
-    if [ -f "$SRC_DEPS/qmanager_discord" ]; then
-        if [ -x "$BIN_DIR/qmanager_discord" ] && cmp -s "$SRC_DEPS/qmanager_discord" "$BIN_DIR/qmanager_discord"; then
-            info "qmanager_discord already current"
-        else
-            install_file "$SRC_DEPS/qmanager_discord" "$BIN_DIR/qmanager_discord" 755 \
-                || warn "Failed to install qmanager_discord"
-            info "qmanager_discord installed to $BIN_DIR/qmanager_discord"
-        fi
-    elif [ -x "$BIN_DIR/qmanager_discord" ]; then
-        info "qmanager_discord already installed"
-    else
-        info "qmanager_discord not bundled — Discord bot feature disabled"
-    fi
-
     # The first DNS Privacy version pointed dnsmasq at the forwarder from dnsmasq.conf. That block
     # never took effect (dnsmasq does not re-read server= on HUP) and would break DNS at dnsmasq's
     # next start if the forwarder is off, so strip it. No reload; the redirect replaces it.
@@ -1799,9 +1784,6 @@ install_backend() {
     # unlike /usr/bin, it survives a rootfs wipe on OTA.
     install -d -o root -g root -m 0755 "$QMANAGER_ROOT/bin"
 
-    # --- Sites monitor rollups: root-written hourly JSONL, CGI read-only ---
-    install -d -o root -g root -m 0755 "$QMANAGER_ROOT/sites"
-
     # --- Shared libraries ---
     # SECURITY: this directory MUST NOT be group/world-writable. Root helpers
     # (qmanager_*_apply, invoked by www-data through a NOPASSWD sudoers grant)
@@ -1824,25 +1806,13 @@ install_backend() {
     # --- Tailscale systemd units (staged for on-demand install) ---
     # These are NOT installed as active units — qmanager_tailscale_mgr copies
     # them to /lib/systemd/system/ when the user clicks "Install Tailscale".
-    for f in tailscaled.service tailscaled.defaults qmanager-console.service; do
+    for f in qmanager-console.service; do
         src="$SRC_SCRIPTS/etc/systemd/system/$f"
         if [ -f "$src" ]; then
             install_file "$src" "$LIB_DIR/$f" 644 \
                 || warn "Failed to stage $f"
         fi
     done
-
-    # --- Upgrade existing Tailscale deployment ---
-    # If Tailscale is already installed, update the live systemd unit and staged
-    # copy so service fixes (e.g. ExecStartPost chmod) take effect on next boot.
-    if [ -x "$TAILSCALE_DIR/tailscaled" ] && [ -f "$LIB_DIR/tailscaled.service" ]; then
-        install_file "$LIB_DIR/tailscaled.service" "$SYSTEMD_DIR/tailscaled.service" 644 \
-            || warn "Failed to update live tailscaled.service"
-        mkdir -p "$TAILSCALE_DIR/systemd"
-        install_file "$LIB_DIR/tailscaled.service" "$TAILSCALE_DIR/systemd/tailscaled.service" 644 \
-            || warn "Failed to update staged tailscaled.service"
-        info "Updated deployed tailscaled.service"
-    fi
 
     # --- Daemons and utilities ---
     local bin_count=0
@@ -3919,17 +3889,6 @@ enable_services() {
         fi
     fi
 
-    # --- Traffic Engine ensure timer (unconditionally armed, payload self-gates)
-    # The qmanager-dpi-ensure.timer re-asserts the REDIRECT rule every 60s
-    # (QCMAP flushes iptables on re-dial). Unlike auto-update there is no
-    # config to gate on: the oneshot payload (qmanager_dpi_run --ensure)
-    # self-gates — it exits 0 doing nothing when the engine is disabled. So
-    # the timer is always armed here, unconditionally (additive ln -sf only).
-    if [ -f "$SYSTEMD_DIR/qmanager-dpi-ensure.timer" ]; then
-        ln -sf "$SYSTEMD_DIR/qmanager-dpi-ensure.timer" "$TIMERS_WANTS_DIR/qmanager-dpi-ensure.timer"
-        info "Traffic Engine ensure timer enabled"
-    fi
-
     # --- Scheduled Reboot / Tower Lock schedule timers (config-driven re-arm) --
     # Unlike qmanager-scenario-schedule (armed only when a profile activates
     # it), Scheduled Reboot and the Tower Lock schedule are NOT
@@ -3976,9 +3935,6 @@ enable_services() {
     # All four UCI_GATED_SERVICES now go through _apply_gated_symlink, which
     # is symmetric (enables AND disables) — see its doc-comment for why a
     # failed config read must never be read as "disabled".
-    if [ -x "$BIN_DIR/qmanager_discord" ]; then
-        _apply_gated_symlink /etc/qmanager/discord_bot.json '.enabled' qmanager-discord "Discord bot service"
-    fi
 
     # watchcat: /etc/qmanager/qmanager.conf is JSON despite the .conf name.
     if [ -x "$BIN_DIR/qmanager_watchcat" ]; then
@@ -3996,7 +3952,6 @@ enable_services() {
         _apply_gated_symlink /etc/qmanager/sms_forwarding.json '.enabled' qmanager-sms-forward "SMS forwarding service"
     fi
 
-    _apply_gated_symlink /etc/qmanager/telegram_alerts.json '(.enabled == true) and (.commands == true)' qmanager-telegram-bot "Telegram commands"
     if [ -x /usrdata/qmanager/bin/qmanager_dnsguard ]; then
         _apply_gated_symlink /etc/qmanager/dnsguard.json '.encrypt.enabled == true' qmanager-dnsguard "DNS Privacy service"
     fi
@@ -4074,45 +4029,9 @@ start_services() {
     fi
 
     # Start always-on services with verification
-    for svc in qmanager-cfun-fix qmanager-ping qmanager-sites qmanager-poller qmanager-ttl qmanager-mtu qmanager-imei-check; do
+    for svc in qmanager-cfun-fix qmanager-ping qmanager-poller qmanager-ttl qmanager-mtu qmanager-imei-check; do
         systemctl start "$svc" 2>/dev/null || true
     done
-
-    # Start Discord bot if binary present, config exists, and enabled flag is true
-    if [ -x "$BIN_DIR/qmanager_discord" ] && [ -f /etc/qmanager/discord_bot.json ]; then
-        # `|| _dc_enabled=false` is load-bearing: this file runs under `set -e`,
-        # so a corrupt discord_bot.json makes jq exit non-zero and aborts the
-        # installer HERE — mid-OTA, with services already stopped. Matches the
-        # guarded read in the enable block above.
-        _dc_enabled=$(jq -r '.enabled // false' /etc/qmanager/discord_bot.json 2>/dev/null) || _dc_enabled=false
-        if [ "$_dc_enabled" = "true" ]; then
-            systemctl start qmanager-discord 2>/dev/null || warn "Could not start qmanager-discord"
-            info "Discord bot started"
-        fi
-    fi
-    sleep 2
-
-    # Start Traffic Engine ensure timer (armed; payload self-gates on config).
-    # The engine itself starts from its own config gate below (or on next
-    # boot via the unit glob in enable_services).
-    systemctl start qmanager-dpi-ensure.timer 2>/dev/null || true
-
-    # Start Traffic Engine if enabled and the binary is provisioned. Mirrors
-    # the Discord bot start guard: binary present AND config enabled. A
-    # missing binary is non-fatal — the engine shows "stopped" in the UI
-    # until the user runs the on-demand install.
-    if [ -x "$BIN_DIR/qmanager_dpi_run" ]; then
-        command -v qm_config_get >/dev/null 2>&1 || . "$LIB_DIR/config.sh"
-        # BOTH modes, not just video_optimizer: gating on that key alone meant a
-        # Full Bypass device's engine never came back after an install or OTA.
-        _dpi_enabled=$(qm_config_get video_optimizer enabled 0 2>/dev/null) || _dpi_enabled=0
-        if [ "$_dpi_enabled" != "1" ]; then
-            _dpi_enabled=$(qm_config_get full_bypass enabled 0 2>/dev/null) || _dpi_enabled=0
-        fi
-        if [ "$_dpi_enabled" = "1" ] && [ -x /usrdata/qmanager/bin/tpws ]; then
-            systemctl start qmanager-dpi 2>/dev/null || warn "Could not start qmanager-dpi"
-        fi
-    fi
 
     # Download ttyd for web console (non-fatal — console is optional)
     if [ ! -x /usrdata/qmanager/console/ttyd ]; then
@@ -4857,7 +4776,23 @@ main() {
     # One-time LAN mask fix (/22 -> /24); runs on fresh install and OTA alike.
     normalize_lan_subnet || warn "LAN subnet normalization skipped"
 
+    # Retire optional services before replacing their old executable files.
+    case "$(cat /etc/qmanager-secrets/ippt-safe/state 2>/dev/null || true)" in
+        applying|awaiting_confirmation|rollback_failed) die "IP passthrough transaction unresolved; finish it before installing" ;;
+    esac
+    systemctl stop qmanager-dpi-ensure.timer 2>/dev/null || true
+    if [ -x "$BIN_DIR/qmanager_dpi_run" ]; then
+        "$BIN_DIR/qmanager_dpi_run" --clear || die "Could not safely remove Traffic Engine rules"
+    fi
     stop_services
+    for svc in qmanager-dpi qmanager-dpi-ensure qmanager-sites qmanager-discord qmanager-telegram-bot; do
+        systemctl disable "$svc.service" 2>/dev/null || true
+        rm -f "$WANTS_DIR/$svc.service"
+    done
+    systemctl disable qmanager-dpi-ensure.timer 2>/dev/null || true
+    rm -f "$SYSTEMD_DIR/qmanager-dpi-ensure.timer" "$SYSTEMD_DIR/timers.target.wants/qmanager-dpi-ensure.timer"
+    # Preserve pre-existing Tailscale sessions: it may be the only management path.
+    # No Tailscale software is installed or managed by this release.
 
     # F22 — relocate the auth-backup store out of the www-data-owned
     # /etc/qmanager. Placement here is load-bearing in two ways, both of which

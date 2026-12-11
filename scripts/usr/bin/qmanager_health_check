@@ -261,8 +261,6 @@ _test_catalog_pending() {
         {id:"bin.curl",           category:"binaries", label:"curl present",                status:"pending", duration_ms:0, detail:""},
         {id:"bin.openssl",        category:"binaries", label:"openssl present",             status:"pending", duration_ms:0, detail:""},
         {id:"bin.speedtest",      category:"binaries", label:"speedtest CLI",               status:"pending", duration_ms:0, detail:""},
-        {id:"bin.tailscale",      category:"binaries", label:"tailscale binary",            status:"pending", duration_ms:0, detail:""},
-        {id:"bin.msmtp",          category:"binaries", label:"msmtp binary",                status:"pending", duration_ms:0, detail:""},
         {id:"bin.ttyd",           category:"binaries", label:"ttyd binary",                 status:"pending", duration_ms:0, detail:""},
         {id:"bin.qmanager_atd",   category:"binaries", label:"qmanager_atd binary present", status:"pending", duration_ms:0, detail:""},
 
@@ -291,7 +289,6 @@ _test_catalog_pending() {
         {id:"svc.console",        category:"services", label:"qmanager-console.service",          status:"pending", duration_ms:0, detail:""},
         {id:"svc.setup",          category:"services", label:"qmanager-setup.service",            status:"pending", duration_ms:0, detail:""},
         {id:"svc.lighttpd",       category:"services", label:"lighttpd.service",                  status:"pending", duration_ms:0, detail:""},
-        {id:"svc.tailscaled",     category:"services", label:"tailscaled.service (optional)",     status:"pending", duration_ms:0, detail:""},
         {id:"svc.atd",            category:"services", label:"qmanager-atd.service (broker)",     status:"pending", duration_ms:0, detail:""},
 
         {id:"net.dns",            category:"network", label:"DNS resolves install.speedtest.net", status:"pending", duration_ms:0, detail:""},
@@ -302,7 +299,6 @@ _test_catalog_pending() {
 
         {id:"cfg.qmanager_dir",   category:"configuration", label:"/etc/qmanager exists",          status:"pending", duration_ms:0, detail:""},
         {id:"cfg.sms_alerts_json",category:"configuration", label:"sms_alerts.json valid",         status:"pending", duration_ms:0, detail:""},
-        {id:"cfg.email_alerts_json",category:"configuration", label:"email_alerts.json valid",     status:"pending", duration_ms:0, detail:""},
         {id:"cfg.poller_cache_fresh", category:"configuration", label:"poller cache mtime < 60s",  status:"pending", duration_ms:0, detail:""},
         {id:"cfg.ui_heartbeat",   category:"configuration", label:"UI heartbeat file owned by www-data", status:"pending", duration_ms:0, detail:""},
         {id:"cfg.cgi_path_opt",   category:"configuration", label:"lighttpd CGI PATH includes /opt/bin", status:"pending", duration_ms:0, detail:""},
@@ -1093,8 +1089,6 @@ _run_test bin.jq              binaries     "jq present"                         
 _run_test bin.curl            binaries     "curl present"                          t_bin_curl
 _run_test bin.openssl         binaries     "openssl present"                       t_bin_openssl
 _run_test bin.speedtest       binaries     "speedtest CLI"                         t_bin_speedtest
-_run_test bin.tailscale       binaries     "tailscale binary"                      t_bin_tailscale
-_run_test bin.msmtp           binaries     "msmtp binary"                          t_bin_msmtp
 _run_test bin.ttyd            binaries     "ttyd binary"                           t_bin_ttyd
 _run_test bin.qmanager_atd    binaries     "qmanager_atd binary present"           t_bin_qmanager_atd
 
@@ -1123,7 +1117,6 @@ _run_test svc.poller          services     "qmanager-poller.service"            
 _run_test svc.console         services     "qmanager-console.service"              t_svc_console
 _run_test svc.setup           services     "qmanager-setup.service"                t_svc_setup
 _run_test svc.lighttpd        services     "lighttpd.service"                      t_svc_lighttpd
-_run_test svc.tailscaled      services     "tailscaled.service (optional)"         t_svc_tailscaled
 _run_test svc.atd             services     "qmanager-atd.service (broker)"         t_svc_atd
 
 _run_test net.dns             network      "DNS resolves install.speedtest.net"    t_net_dns
@@ -1135,7 +1128,6 @@ _run_test data_used.divergence_low network "data_used divergence count low"     
 
 _run_test cfg.qmanager_dir         configuration "/etc/qmanager exists"               t_cfg_qmanager_dir
 _run_test cfg.sms_alerts_json      configuration "sms_alerts.json valid"              t_cfg_sms_alerts
-_run_test cfg.email_alerts_json    configuration "email_alerts.json valid"            t_cfg_email_alerts
 _run_test cfg.poller_cache_fresh   configuration "poller cache mtime < 60s"           t_cfg_poller_cache_fresh
 _run_test cfg.ui_heartbeat         configuration "UI heartbeat file owned by www-data" t_cfg_ui_heartbeat
 _run_test cfg.cgi_path_opt         configuration "lighttpd CGI PATH includes /opt/bin" t_cfg_cgi_path_opt

@@ -51,4 +51,4 @@ jobs:
             echo "Release already exists; refusing to overwrite it."
             exit 0
           fi
-          gh release create "$tag" qmanager.tar.gz sha256sum.txt --target "$GITHUB_SHA" --prerelease --title "QManager Russian Edition $tag" --notes "Удалён функционал замера скорости (Ookla Speedtest и Яндекс Интернетометр) в связи с его проблемной эксплуатацией на модеме: высокой нагрузкой на процессор и недостоверными результатами при ограниченной производительности. Рекомендуется измерять скорость на подключённых клиентских устройствах. Сетевые настройки и IP Passthrough не изменены."
+          gh release create "$tag" qmanager.tar.gz sha256sum.txt --target "$GITHUB_SHA" --prerelease --title "QManager Russian Edition $tag" --notes "Удалены Traffic Engine, интеграция Tailscale, мониторинг сайтов, уведомления по электронной почте, Discord и Telegram. SMS, eSIM, мониторинг сигнала и качества соединения сохранены. Уже установленный Tailscale не останавливается автоматически во избежание потери доступа. Проверка на реальном модеме необходима."

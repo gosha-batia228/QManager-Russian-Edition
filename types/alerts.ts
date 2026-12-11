@@ -215,4 +215,4 @@ export const ALERT_EVENT_ORDER: AlertEventKey[] = [
   "router",
 ];
 
-export const ALERT_CHANNEL_ORDER: AlertChannel[] = ["sms", "email", "telegram", "discord"];
+export const ALERT_CHANNEL_ORDER: AlertChannel[] = ["sms"];

@@ -441,52 +441,6 @@ apply_alerts() {
         s_en="false"; cfg_drop; notes="SMS alerts left off: no valid recipient number"
     fi
 
-    # --- Email ---
-    e_en=$(_mvb_file_get "$CQ_EMAIL_CONFIG" '((.enabled | tostring) == "true") | tostring' false)
-    e_sender=$(_mvb_file_get "$CQ_EMAIL_CONFIG" '.sender_email // "" | tostring' "")
-    e_recip=$(_mvb_file_get "$CQ_EMAIL_CONFIG" '.recipient_email // "" | tostring' "")
-    pw_set=$(mv_alert_email_pw_set)
-    v=$(cfg_get "$f" '.email.enabled')
-    if [ -n "$v" ]; then
-        case "$v" in true|false) e_en="$v" ;; *) cfg_drop ;; esac
-    fi
-    if cfg_has "$f" '.email.sender_email'; then
-        v=$(cfg_get "$f" '.email.sender_email')
-        if [ -n "$v" ] && ! mv_email_addr_ok "$v"; then
-            cfg_drop
-        elif [ "$pw_set" = "true" ] && [ -n "$e_sender" ] && [ "$v" != "$e_sender" ]; then
-            cfg_drop; notes="Email sender kept: change it on the Alerts page to refresh the mail credentials"
-        else
-            e_sender="$v"
-        fi
-    fi
-    if cfg_has "$f" '.email.recipient_email'; then
-        v=$(cfg_get "$f" '.email.recipient_email')
-        if [ -z "$v" ] || mv_email_addr_ok "$v"; then e_recip="$v"; else cfg_drop; fi
-    fi
-    if [ "$e_en" = "true" ]; then
-        if [ "$pw_set" != "true" ] || ! mv_check_email_fields "$e_sender" "$e_recip" "" >/dev/null; then
-            e_en="false"; cfg_drop; notes="Email alerts left off: enter the app password on the Alerts page"
-        fi
-    fi
-
-    # --- Discord ---
-    mv_alert_discord_prev
-    d_en="$MV_DP_EN"; d_owner="$MV_DP_OWNER"; d_token="$MV_DP_TOKEN"
-    v=$(cfg_get "$f" '.discord.enabled')
-    if [ -n "$v" ]; then
-        case "$v" in true|false) d_en="$v" ;; *) cfg_drop ;; esac
-    fi
-    if cfg_has "$f" '.discord.owner_discord_id'; then
-        v=$(cfg_get "$f" '.discord.owner_discord_id')
-        if [ -z "$v" ] || mv_check_discord_owner "$v" >/dev/null; then d_owner="$v"; else cfg_drop; fi
-    fi
-    if [ "$d_en" = "true" ]; then
-        if [ "$d_token" != "true" ] || ! mv_check_discord_owner "$d_owner" >/dev/null; then
-            d_en="false"; cfg_drop; notes="Discord alerts left off: enter the bot token on the Alerts page"
-        fi
-    fi
-
     # --- Routing: backup events merged onto the device's current routing ---
     routing_final=""
     if cfg_has "$f" '.routing.events'; then
@@ -505,19 +459,11 @@ apply_alerts() {
     # --- Writes, in the CGI's order ---
     mv_alert_write_wait "$new_wait" || { CFG_MESSAGE="could not write the alert wait"; return "$CFG_RC_RETRY"; }
     mv_alert_write_sms "$s_en" "$s_phone" "$new_wait" || { CFG_MESSAGE="could not write the SMS alert settings"; return "$CFG_RC_RETRY"; }
-    mv_alert_write_email "$e_en" "$e_sender" "$e_recip" "$pw_set" "$new_wait" || { CFG_MESSAGE="could not write the email alert settings"; return "$CFG_RC_RETRY"; }
-    mv_alert_write_discord "$d_en" "$d_owner" "$new_wait" "$d_token" || { CFG_MESSAGE="could not write the Discord alert settings"; return "$CFG_RC_RETRY"; }
-    mv_alert_discord_service "$d_en" "$MV_DP_EN" "$d_owner" "$MV_DP_OWNER" 0
     if [ -n "$routing_final" ]; then
         mv_alert_write_routing "$routing_final" || { CFG_MESSAGE="could not write the alert routing"; return "$CFG_RC_RETRY"; }
     fi
     mv_alert_touch_reload
 
     CFG_MESSAGE="$notes"
-    if [ -n "$MV_DISCORD_RESTART_ERR" ]; then
-        CFG_MESSAGE="Discord service could not be restarted"; rc="$CFG_RC_RETRY"
-    elif [ -n "$MV_DISCORD_SVC_ERR" ]; then
-        CFG_MESSAGE="Discord service could not be enabled on boot (rootfs read-only?)"; rc="$CFG_RC_RETRY"
-    fi
     return "$rc"
 }
