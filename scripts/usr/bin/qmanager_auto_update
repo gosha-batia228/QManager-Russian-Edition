@@ -61,7 +61,7 @@ qlog_init "auto_update"
 
 # --- Configuration -----------------------------------------------------------
 
-REPO="nitanasgauseda/QManager-RM520N-extended"
+REPO="gosha-batia228/QManager-Russian-Edition"
 VERSION_FILE="/etc/qmanager/VERSION"
 PID_FILE="/tmp/qmanager_update.pid"
 UPDATER="/usr/bin/qmanager_update"
@@ -178,3 +178,4 @@ qlog_info "Auto-update: installing $latest_tag (current: $current_version)"
 # --unattended is kept for compatibility. (4th arg is download_size, which
 # auto-update never knows ahead of time — left empty like before.)
 exec "$UPDATER" install "$download_url" "$latest_tag" "" --unattended
+

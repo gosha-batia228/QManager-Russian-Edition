@@ -68,7 +68,7 @@ interface AddError {
 
 interface CommandsPopoverProps {
   onSelect: (command: string) => void;
-  inputRef: React.RefObject<HTMLInputElement | null>;
+  inputRef: React.RefObject<HTMLTextAreaElement | null>;
 }
 
 export default function CommandsPopover({
@@ -351,3 +351,4 @@ export default function CommandsPopover({
     </>
   );
 }
+

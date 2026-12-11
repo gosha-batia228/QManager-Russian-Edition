@@ -7,7 +7,6 @@ import {
   EthernetPortIcon,
   RefreshCcwIcon,
   RouterIcon,
-  TriangleAlertIcon,
   UsbIcon,
 } from "lucide-react";
 
@@ -183,7 +182,6 @@ export function StatusStrip({
             {passing ? (
               <span className={FIGS.VALUE}>
                 {t(`${K}.status.gateway_not_served`)}
-                <TriangleAlertIcon className={FIGS.ALERT} aria-hidden />
               </span>
             ) : (
               <span className={FIGS.VALUE}>{t(`${K}.status.gateway_served`)}</span>
@@ -222,3 +220,4 @@ export function StatusStripSkeleton() {
 }
 
 export default StatusStrip;
+

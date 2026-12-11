@@ -1,5 +1,6 @@
 "use client";
 
+import { translateEvent } from "@/lib/i18n/translate-event";
 import * as React from "react";
 import { motion, type Variants } from "motion/react";
 import { useTranslation } from "react-i18next";
@@ -246,6 +247,7 @@ function EventRow({
   timeAgo,
   severityWord,
 }: EventRowProps) {
+  const { i18n } = useTranslation();
   const glyphName = GLYPHS[presentation.glyph];
   // Fill tracks the DISC, not the row's age. `presentEvent` splits its disc on
   // exactly this predicate — a solid role colour for the three chromatic tones,
@@ -300,7 +302,7 @@ function EventRow({
             presentation.messageClass,
           )}
         >
-          {event.message}
+          {translateEvent(event.message, i18n.language)}
         </span>
         {/* The machine voice, per the reference. A modem-written relative time
             sits at the edge of the Machine-Voice Rule — it is device-clock
@@ -613,3 +615,4 @@ const RecentActivitiesComponent = () => {
 };
 
 export default RecentActivitiesComponent;
+

@@ -2554,7 +2554,8 @@
       "title": "Svuotare il registro attività?",
       "description": "Tutte le voci vengono eliminate. Lo svuotamento stesso viene registrato.",
       "cancel": "Annulla"
-    }
+    },
+    "at_send": "Invio comando AT"
   },
   "resources": {
     "page": {

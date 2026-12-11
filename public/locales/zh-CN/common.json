@@ -2554,7 +2554,8 @@
       "title": "清空活动日志？",
       "description": "所有记录都将被删除，清空操作本身会被记录。",
       "cancel": "取消"
-    }
+    },
+    "at_send": "发送 AT 命令"
   },
   "resources": {
     "page": {

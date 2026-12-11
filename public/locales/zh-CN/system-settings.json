@@ -904,6 +904,24 @@
         "add": "添加",
         "delete": "删除 {{label}}"
       }
+    },
+    "personal": {
+      "title": "Run commands",
+      "run": "Run",
+      "stop": "Stop",
+      "clear": "Clear list",
+      "copy": "Copy",
+      "copied": "✓ AT command history copied",
+      "copy_failed": "Could not copy",
+      "invalid": "Enter up to 100 AT commands, one per line.",
+      "stopped": "Stopped. Remaining: {{remaining}}",
+      "separate": "Command requires separate review: {{cmd}}. Run it individually in this field.",
+      "running": "Running {{pos}} of {{total}}: {{cmd}}",
+      "done": "Finished: {{total}}; succeeded: {{ok}}; errors: {{errors}}",
+      "failed": "Queue failed. Remaining: {{remaining}}",
+      "stopping": "Stopping after the current command…",
+      "blocked": "Command blocked",
+      "confirm": "Confirmation required"
     }
   },
   "web_console": {

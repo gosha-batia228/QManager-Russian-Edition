@@ -1,3 +1,12 @@
+import ruCommon from "@/public/locales/ru/common.json";
+import ruSidebar from "@/public/locales/ru/sidebar.json";
+import ruDashboard from "@/public/locales/ru/dashboard.json";
+import ruCellular from "@/public/locales/ru/cellular.json";
+import ruSystemSettings from "@/public/locales/ru/system-settings.json";
+import ruSystemHealthCheck from "@/public/locales/ru/system-health-check.json";
+import ruErrors from "@/public/locales/ru/errors.json";
+import ruOnboarding from "@/public/locales/ru/onboarding.json";
+import ruLocalNetwork from "@/public/locales/ru/local-network.json";
 import enCommon from "@/public/locales/en/common.json";
 import enSidebar from "@/public/locales/en/sidebar.json";
 import enDashboard from "@/public/locales/en/dashboard.json";
@@ -59,6 +68,17 @@ export const resources = {
     onboarding: enOnboarding,
     "local-network": enLocalNetwork,
   },
+  ru: {
+    common: ruCommon,
+    sidebar: ruSidebar,
+    dashboard: ruDashboard,
+    cellular: ruCellular,
+    "system-settings": ruSystemSettings,
+    "system-health-check": ruSystemHealthCheck,
+    errors: ruErrors,
+    onboarding: ruOnboarding,
+    "local-network": ruLocalNetwork,
+  },
   "zh-CN": {
     common: zhCNCommon,
     sidebar: zhCNSidebar,
@@ -107,3 +127,4 @@ export const resources = {
 
 export const DEFAULT_NAMESPACE = "common" as const;
 export const ALL_NAMESPACES = ["common", "sidebar", "dashboard", "cellular", "system-settings", "system-health-check", "errors", "onboarding", "local-network"] as const;
+

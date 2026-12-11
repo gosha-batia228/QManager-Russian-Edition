@@ -49,7 +49,7 @@ LP_LOCK_FILE="/tmp/qmanager_language_install.lock"
 LP_REQUIRED_NS="common sidebar dashboard"
 
 # Codes that ship in the firmware bundle — never removable via remove.sh.
-LP_BUNDLED_CODES="en zh-CN zh-TW it id"
+LP_BUNDLED_CODES="en zh-CN zh-TW it id ru"
 
 # Highest _pack.json "pack_format" this downloader understands. Reject newer.
 LP_PACK_FORMAT_SUPPORTED=1
@@ -355,3 +355,4 @@ lp_write_progress() {
     mv "${LP_PROGRESS_FILE}.tmp" "$LP_PROGRESS_FILE" 2>/dev/null
     return 0
 }
+

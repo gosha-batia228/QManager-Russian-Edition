@@ -2554,7 +2554,8 @@
       "title": "Clear the activity log?",
       "description": "All entries are deleted. The clearing itself is recorded.",
       "cancel": "Cancel"
-    }
+    },
+    "at_send": "Send AT command"
   },
   "resources": {
     "page": {

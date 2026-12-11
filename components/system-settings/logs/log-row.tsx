@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
+import { translateEvent } from "@/lib/i18n/translate-event";
 import type * as React from "react";
 import {
   BugIcon,
@@ -47,6 +49,7 @@ export function LogRow({
   timeAgo,
   clockTime,
 }: LogRowProps): React.JSX.Element {
+  const { i18n } = useTranslation();
   const Glyph = LEVEL_GLYPH[entry.level];
   const spec = ROW_TONE[LEVEL_TONE[entry.level]];
   // A chromatic container supplies the ink for every line inside it, so the row
@@ -61,7 +64,7 @@ export function LogRow({
 
       <div className={ROW.BODY}>
         <span className="sr-only">{severityWord}</span>
-        <span className={ROW.MESSAGE}>{entry.message}</span>
+        <span className={ROW.MESSAGE}>{translateEvent(entry.message, i18n.language)}</span>
         <div className={ROW.META}>
           <Tag
             variant="neutral"
@@ -93,3 +96,4 @@ export function LogRow({
 }
 
 export default LogRow;
+

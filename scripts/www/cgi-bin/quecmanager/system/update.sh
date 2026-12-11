@@ -28,7 +28,7 @@ cgi_handle_options
 
 # --- Configuration -----------------------------------------------------------
 
-GITHUB_REPO="nitanasgauseda/QManager-RM520N-extended"
+GITHUB_REPO="gosha-batia228/QManager-Russian-Edition"
 VERSION_FILE="/etc/qmanager/VERSION"
 VERSION_PENDING="/etc/qmanager/VERSION.pending"
 UPDATES_DIR="/etc/qmanager/updates"
@@ -425,3 +425,4 @@ if [ "$REQUEST_METHOD" = "POST" ]; then
 fi
 
 cgi_method_not_allowed
+

@@ -43,14 +43,7 @@ export function resolveInitialLanguage(): InitialLanguageResolution {
     }
   }
 
-  const nav = typeof navigator !== "undefined" ? navigator.language : "";
-  if (nav) {
-    if (BUNDLED_CODES.includes(nav)) return { initial: nav, pendingDownloaded: null };
-    const base = nav.split("-")[0];
-    if (BUNDLED_CODES.includes(base)) return { initial: base, pendingDownloaded: null };
-  }
-
-  return { initial: DEFAULT_LANGUAGE, pendingDownloaded: null };
+  return { initial: "ru", pendingDownloaded: null };
 }
 
 // Bundle-only, client-only init. MUST run inside a browser effect (see
@@ -84,3 +77,4 @@ export function persistLanguage(code: LanguageCode): void {
   if (typeof localStorage === "undefined") return;
   localStorage.setItem(LANG_STORAGE_KEY, code);
 }
+

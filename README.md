@@ -1,3 +1,16 @@
+# QManager Russian Edition
+
+Неофициальный некоммерческий форк [QManager Extended](https://github.com/nitanasgauseda/QManager-RM520N-extended), основанный на v0.1.19-eu.6. Оригинальный проект: [DrDolomite](https://github.com/dr-dolomite/QManager-RM520N). Сохранены лицензия и авторство.
+
+- Встроенная русская локализация по умолчанию, с возможностью переключения языка.
+- Единый AT-терминал для одиночных команд и последовательностей, копирование истории, уведомления и остановка очереди.
+- Русские сообщения системного журнала, последних событий и журнала активности.
+- Уточнён статус шлюза LAN в режиме проброса IP.
+
+**Статус:** разработка. Не устанавливайте сборку до проверки и публикации релиза.
+
+---
+
 # QManager
 
 <div align="center">
@@ -105,7 +118,7 @@ ADB or SSH into the modem and run:
 
 ```sh
 curl -fsSL -o /tmp/qmanager-installer.sh \
-  https://github.com/dr-dolomite/QManager-RM520N/raw/refs/heads/main/qmanager-installer.sh && \
+  https://github.com/gosha-batia228/QManager-Russian-Edition/raw/refs/heads/eu-edition/qmanager-installer.sh && \
   bash /tmp/qmanager-installer.sh
 ```
 
@@ -116,7 +129,7 @@ The interactive installer fetches the latest release, verifies the SHA-256 check
 > ```sh
 > opkg update && opkg install curl
 > /opt/bin/curl -fsSL -o /tmp/qmanager-installer.sh \
->   https://github.com/dr-dolomite/QManager-RM520N/raw/refs/heads/main/qmanager-installer.sh && \
+>   https://github.com/gosha-batia228/QManager-Russian-Edition/raw/refs/heads/eu-edition/qmanager-installer.sh && \
 >   bash /tmp/qmanager-installer.sh
 > ```
 >
@@ -124,7 +137,7 @@ The interactive installer fetches the latest release, verifies the SHA-256 check
 >
 > ```sh
 > wget -O /tmp/qmanager-installer.sh \
->   https://github.com/dr-dolomite/QManager-RM520N/raw/refs/heads/main/qmanager-installer.sh && \
+>   https://github.com/gosha-batia228/QManager-Russian-Edition/raw/refs/heads/eu-edition/qmanager-installer.sh && \
 >   bash /tmp/qmanager-installer.sh
 > ```
 >
@@ -133,7 +146,7 @@ The interactive installer fetches the latest release, verifies the SHA-256 check
 > via Windows
 > ```powershell
 > curl -fsSL -o qmanager-installer.sh `
->   https://github.com/dr-dolomite/QManager-RM520N/raw/refs/heads/main/qmanager-installer.sh; `
+>   https://github.com/gosha-batia228/QManager-Russian-Edition/raw/refs/heads/eu-edition/qmanager-installer.sh; `
 >   adb push .\qmanager-installer.sh /tmp/; `
 >   adb shell bash /tmp/qmanager-installer.sh
 > ```
@@ -414,3 +427,4 @@ If you want to use QManager in a commercial product, OEM device, or reseller off
 <div align="center">
   <p>Built with care by <a href="https://github.com/dr-dolomite">DrDolomite</a></p>
 </div>
+

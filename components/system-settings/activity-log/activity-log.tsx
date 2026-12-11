@@ -77,6 +77,7 @@ export default function ActivityLogComponent() {
   const title = (e: AuditEntry) => {
     if (e.kind === "login") return t(`${K}.login.${e.what === "ok" || e.what === "failed" || e.what === "locked" ? e.what : "ok"}`);
     if (e.kind === "logout") return t(`${K}.logout`);
+    if (e.kind === "change" && /^at_cmd\/send_command(?:\.sh)?$/.test(e.what)) return t(`${K}.at_send`);
     const d = describe(e.what);
     // Prefer the page name from the sidebar when the script is named after it (custom_dns, cell_guard, ...).
     const base = e.what.split("/").pop()?.replace(/\.sh$/, "") ?? "";
@@ -215,3 +216,4 @@ export default function ActivityLogComponent() {
     </div>
   );
 }
+

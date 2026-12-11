@@ -5,7 +5,6 @@ import {
   useEffect,
   useRef,
   useCallback,
-  useMemo,
   useId,
   type FormEvent,
 } from "react";
@@ -13,11 +12,11 @@ import {
   TerminalIcon,
   TriangleAlertIcon,
   DownloadIcon,
+  CopyIcon,
   Trash2Icon,
-  LoaderCircleIcon,
-  ChevronRightIcon,
   Gamepad2Icon,
 } from "lucide-react";
+import { toast } from "sonner";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
@@ -30,7 +29,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Kbd } from "@/components/ui/kbd";
 import { ConditionBlock } from "@/components/system-settings/condition-block";
 import { authFetch } from "@/lib/auth-fetch";
 import { transitionStandard } from "@/lib/motion";
@@ -68,9 +66,6 @@ import {
   HEAD_ACTION,
   HEAD_ACTIONS,
   HEAD_GLYPH,
-  HINT,
-  PROMPT,
-  SPIN,
   TRANSCRIPT,
 } from "./shapes";
 
@@ -82,36 +77,19 @@ export default function ATTerminalCard() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [gate, setGate] = useState<PendingGate | null>(null);
-  const [lastCommand, setLastCommand] = useState("");
   const [gameActive, setGameActive] = useState(false);
-  const [suggestionIndex, setSuggestionIndex] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  const queue = useRef({ running: false, stop: false });
+  useEffect(() => () => { queue.current.stop = true; }, []);
   // Until the stored transcript has been read, neither branch is honest: the
   // empty block would flash in front of up to 100 rows about to replace it.
   const [hydrated, setHydrated] = useState(false);
 
   const inputId = useId();
-  const hintId = useId();
-
-  const suggestions = useMemo(() => {
-    if (!input.trim()) return [];
-    const seen = new Set<string>();
-    return history
-      .slice()
-      .reverse()
-      .filter((e) => {
-        if (e.status === "blocked") return false;
-        const cmd = e.command.toUpperCase();
-        if (seen.has(cmd) || !cmd.startsWith(input.trim().toUpperCase()))
-          return false;
-        seen.add(cmd);
-        return true;
-      })
-      .map((e) => e.command);
-  }, [history, input]);
-
   const historyEndRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   // Whether the reader was at the foot BEFORE the new row landed. Sampled in
   // the submit path, because by the time the effect runs the row is already in.
@@ -171,12 +149,14 @@ export default function ATTerminalCard() {
             response: json.response ?? "",
             status: "success",
           });
+          return true;
         } else {
           appendEntry({
             command,
             response: json.detail ?? json.error ?? t(`${K}.responses.failed`),
             status: "error",
           });
+          return false;
         }
       } catch (err) {
         appendEntry({
@@ -187,62 +167,60 @@ export default function ATTerminalCard() {
               : t(`${K}.responses.unexpected`),
           status: "error",
         });
+        return false;
       } finally {
         setIsLoading(false);
-        setInput("");
         inputRef.current?.focus();
       }
     },
     [appendEntry, t],
   );
 
-  const handleSubmit = useCallback(
-    (e?: FormEvent) => {
-      e?.preventDefault();
-      const trimmed = input.trim();
-      if (!trimmed || isLoading) return;
-
-      // Easter egg
-      if (trimmed.toUpperCase() === GAME_COMMAND) {
-        appendEntry({
-          command: trimmed,
-          response: t(`${K}.responses.game`),
-          status: "success",
-        });
-        setInput("");
-        setTimeout(() => setGameActive(true), 500);
-        return;
+  const handleSubmit = useCallback(async (e?: FormEvent) => {
+    e?.preventDefault();
+    if (queue.current.running || isLoading || gate || gameActive) return;
+    const commands = input.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    if (!commands.length) return;
+    if (commands.length > 100 || commands.some(x => x.length > 4096 || !/^AT/i.test(x))) {
+      setStatus(t(`${K}.personal.invalid`)); return;
+    }
+    if (commands.length === 1) {
+      const command = commands[0];
+      if (command.toUpperCase() === GAME_COMMAND) {
+        appendEntry({ command, response: t(`${K}.responses.game`), status: "success" });
+        setInput(""); setStatus(""); setGameActive(true); return;
       }
-
-      const blocked = matchBlocked(trimmed);
+      const blocked = matchBlocked(command);
       if (blocked) {
-        appendEntry({
-          command: trimmed,
-          response: t(`${K}.rules.${blocked}`),
-          status: "blocked",
-        });
-        setInput("");
-        setLastCommand(trimmed);
-        return;
+        appendEntry({ command, response: t(`${K}.rules.${blocked}`), status: "blocked" });
+        setInput(""); setStatus(t(`${K}.personal.blocked`)); return;
       }
-
-      const warned = matchWarning(trimmed);
-      if (warned) {
-        setGate({ command: trimmed, rule: warned });
-        return;
+      const warned = matchWarning(command);
+      if (warned) { setGate({ command, rule: warned }); setStatus(t(`${K}.personal.confirm`)); return; }
+    }
+    queue.current.running = true; queue.current.stop = false; setBusy(true);
+    let pos = 0, errors = 0;
+    try {
+      for (; pos < commands.length; pos++) {
+        const command = commands[pos];
+        if (queue.current.stop) { setStatus(t(`${K}.personal.stopped`, { remaining: commands.length - pos })); return; }
+        if (command.toUpperCase() === GAME_COMMAND || matchBlocked(command) || matchWarning(command)) {
+          setInput(commands.slice(pos).join("\n"));
+          setStatus(t(`${K}.personal.separate`, { cmd: command })); return;
+        }
+        setStatus(t(`${K}.personal.running`, { pos: pos + 1, total: commands.length, cmd: command }));
+        if (!await sendCommand(command)) errors++;
+        setInput(commands.slice(pos + 1).join("\n"));
       }
-
-      setLastCommand(trimmed);
-      sendCommand(trimmed);
-    },
-    [input, isLoading, appendEntry, sendCommand, t],
-  );
+      setStatus(t(`${K}.personal.done`, { total: commands.length, ok: commands.length - errors, errors }));
+    } finally { queue.current.running = false; setBusy(false); }
+  }, [input, isLoading, gate, gameActive, appendEntry, sendCommand, t]);
 
   const handleSendAnyway = useCallback(() => {
     if (!gate) return;
     const cmd = gate.command;
-    setLastCommand(cmd);
     setGate(null);
+    setStatus("");
     setInput("");
     sendCommand(cmd);
   }, [gate, sendCommand]);
@@ -253,12 +231,13 @@ export default function ATTerminalCard() {
   }, []);
 
   const handleClear = useCallback(() => {
+    if (queue.current.running || gate || isLoading) return;
     setHistory([]);
     localStorage.removeItem(STORAGE_KEY);
     setGate(null);
     followRef.current = true;
     inputRef.current?.focus();
-  }, []);
+  }, [gate, isLoading]);
 
   const handleExport = useCallback(() => {
     const text = formatExport(history);
@@ -276,40 +255,23 @@ export default function ATTerminalCard() {
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }, [history]);
 
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      // Shift+Tab is deliberately NOT caught: it is the only way out of the
-      // prompt by keyboard while suggestions are standing (WCAG 2.1.2).
-      if (e.key === "Tab" && !e.shiftKey) {
-        if (suggestions.length > 0) {
-          e.preventDefault();
-          setInput(suggestions[suggestionIndex]);
-          setSuggestionIndex((prev) => (prev + 1) % suggestions.length);
-        }
-        return;
+  const handleCopy = useCallback(async () => {
+    const text = formatExport(history);
+    try {
+      try { await navigator.clipboard.writeText(text); }
+      catch {
+        const field = document.createElement("textarea");
+        field.value = text; field.style.position = "fixed"; field.style.opacity = "0";
+        document.body.append(field); field.select();
+        try { if (!document.execCommand("copy")) throw new Error("copy"); }
+        finally { field.remove(); }
       }
-
-      if (
-        e.key === "ArrowUp" &&
-        (input === "" || e.currentTarget.selectionStart === 0)
-      ) {
-        e.preventDefault();
-        if (lastCommand) {
-          setInput(lastCommand);
-        }
-        return;
-      }
-
-      setSuggestionIndex(0);
-    },
-    [input, lastCommand, suggestions, suggestionIndex],
-  );
+      toast.success(t(`${K}.personal.copied`));
+    } catch { toast.error(t(`${K}.personal.copy_failed`)); }
+  }, [history, t]);
 
   const isEmpty = history.length === 0;
-  const inputDisabled = isLoading || gate !== null || gameActive;
-  // Named once: the hint's render condition is also what makes its id a live
-  // target for `aria-describedby`.
-  const showHint = suggestions.length > 0 && !gate;
+  const inputDisabled = busy || isLoading || gate !== null || gameActive;
 
   return (
     <Card className={CARD_SHELL}>
@@ -326,16 +288,19 @@ export default function ATTerminalCard() {
             </Badge>
           ) : (
             <>
-              <CommandsPopover onSelect={setInput} inputRef={inputRef} />
+              <CommandsPopover onSelect={command => { if (!inputDisabled) setInput(prev => prev.trim() ? prev.trimEnd() + "\n" + command : command); }} inputRef={inputRef} />
               <Button
                 type="button"
                 variant="ghost"
                 onClick={handleClear}
-                disabled={isEmpty}
+                disabled={isEmpty || busy || isLoading || !!gate}
                 className={HEAD_ACTION}
               >
                 <Trash2Icon className={HEAD_GLYPH} />
                 {t(`${K}.actions.clear`)}
+              </Button>
+              <Button type="button" variant="ghost" onClick={handleCopy} disabled={isEmpty} className={HEAD_ACTION}>
+                <CopyIcon className={HEAD_GLYPH} />{t(`${K}.personal.copy`)}
               </Button>
               <Button
                 type="button"
@@ -401,18 +366,6 @@ export default function ATTerminalCard() {
             )}
           </div>
 
-          {showHint && (
-            <div className={HINT.ROOT}>
-              <span className={HINT.TEXT}>
-                {suggestions[suggestionIndex % suggestions.length]}
-              </span>
-              <Kbd className={HINT.KEY}>{t(`${K}.hint.key`)}</Kbd>
-              <span id={hintId} className="sr-only">
-                {t(`${K}.hint.label`)}
-              </span>
-            </div>
-          )}
-
           {gate && (
             <div className={GATE.ROOT} role="alert">
               <span aria-hidden="true" className={GATE.DISC}>
@@ -453,49 +406,23 @@ export default function ATTerminalCard() {
         </CardContent>
       )}
 
-      <CardContent className={CARD_PAD}>
-        <form onSubmit={handleSubmit}>
-          <label htmlFor={inputId} className="sr-only">
-            {t(`${K}.input.label`)}
-          </label>
-          <div className={PROMPT.ROOT}>
-            <span aria-hidden="true" className={PROMPT.GLYPH}>
-              ❯
-            </span>
-            <input
-              id={inputId}
-              ref={inputRef}
-              value={input}
-              onChange={(e) => {
-                setInput(e.target.value);
-                setSuggestionIndex(0);
-              }}
-              onKeyDown={handleKeyDown}
-              aria-describedby={showHint ? hintId : undefined}
-              placeholder={t(`${K}.input.placeholder`)}
-              disabled={inputDisabled}
-              className={PROMPT.INPUT}
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={4096}
-            />
-            <Button
-              type="submit"
-              disabled={inputDisabled || input.trim() === ""}
-              className={PROMPT.SEND}
-            >
-              {isLoading ? (
-                <LoaderCircleIcon
-                  className={cn(PROMPT.SEND_GLYPH, SPIN)}
-                />
-              ) : (
-                <ChevronRightIcon className={PROMPT.SEND_GLYPH} />
-              )}
-              {t(`${K}.input.send`)}
-            </Button>
+      {!gameActive && <CardContent className={CARD_PAD}>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-2 rounded-lg border p-3">
+          <label htmlFor={inputId} className="text-sm font-medium">{t(`${K}.personal.title`)}</label>
+          <textarea id={inputId} ref={inputRef} value={input} disabled={inputDisabled}
+            onChange={e => setInput(e.target.value)}
+            placeholder={'AT+QSCLK?\nAT+QCAINFO\nAT+QENG="servingcell"'}
+            rows={5} spellCheck={false} autoComplete="off"
+            className="w-full resize-y rounded-md border bg-transparent p-3 font-mono text-sm" />
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={inputDisabled || !input.trim()}>{t(`${K}.personal.run`)}</Button>
+            <Button type="button" variant="ghost" disabled={!busy} onClick={() => { queue.current.stop = true; setStatus(t(`${K}.personal.stopping`)); }}>{t(`${K}.personal.stop`)}</Button>
+            <Button type="button" variant="ghost" disabled={inputDisabled} onClick={() => { setInput(""); setStatus(""); }}>{t(`${K}.personal.clear`)}</Button>
           </div>
+          <p role="status" className="text-xs break-all">{status}</p>
         </form>
-      </CardContent>
+      </CardContent>}
     </Card>
   );
 }
+

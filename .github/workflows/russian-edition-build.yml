@@ -1,0 +1,29 @@
+name: Russian Edition build
+on:
+  workflow_dispatch:
+  push:
+    branches: [eu-edition]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - run: bun install --frozen-lockfile
+      - run: bun run i18n:check
+      - run: bunx tsc --noEmit
+      - run: bun run build
+      - run: bun run package
+      - run: cd qmanager-build && sha256sum -c sha256sum.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qmanager-russian-edition
+          path: |
+            qmanager-build/qmanager.tar.gz
+            qmanager-build/sha256sum.txt
+          if-no-files-found: error

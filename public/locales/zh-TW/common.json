@@ -2554,7 +2554,8 @@
       "title": "清除活動記錄？",
       "description": "所有記錄都將被刪除，清除動作本身會被記錄。",
       "cancel": "取消"
-    }
+    },
+    "at_send": "傳送 AT 命令"
   },
   "resources": {
     "page": {

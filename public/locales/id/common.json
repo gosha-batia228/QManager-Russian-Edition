@@ -2554,7 +2554,8 @@
       "title": "Kosongkan log aktivitas?",
       "description": "Semua entri dihapus. Pengosongan itu sendiri dicatat.",
       "cancel": "Batal"
-    }
+    },
+    "at_send": "Kirim perintah AT"
   },
   "resources": {
     "page": {

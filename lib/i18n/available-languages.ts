@@ -9,6 +9,13 @@ export const DEFAULT_LANGUAGE: LanguageCode = "en";
 // throughout the tree, so an RTL language would render with broken margins.
 export const AVAILABLE_LANGUAGES: readonly LanguageMeta[] = [
   {
+    code: "ru",
+    native_name: "Русский",
+    english_name: "Russian",
+    rtl: false,
+    bundled: true,
+  },
+  {
     code: "en",
     native_name: "English",
     english_name: "English",
@@ -59,3 +66,4 @@ export function getLanguage(code: LanguageCode): LanguageMeta | undefined {
 export function isRtl(code: LanguageCode): boolean {
   return getLanguage(code)?.rtl ?? false;
 }
+

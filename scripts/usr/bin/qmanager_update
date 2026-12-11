@@ -142,7 +142,7 @@ http_download() {
 
 # Release assets live only at <RELEASE_PREFIX><tag>/<asset>. A case glob alone
 # is not enough: `*` matches "/", and curl collapses "../" before it sends.
-RELEASE_PREFIX="https://github.com/nitanasgauseda/QManager-RM520N-extended/releases/download/"
+RELEASE_PREFIX="https://github.com/gosha-batia228/QManager-Russian-Edition/releases/download/"
 
 # Root-owned 0711 work dir for downloads and extraction. www-data can stat a
 # staged file (the CGI shows "ready") but cannot plant or swap anything here.
@@ -738,3 +738,4 @@ if [ "$MODE" = "rollback" ]; then
 fi
 
 die "Unknown mode: $MODE"
+
