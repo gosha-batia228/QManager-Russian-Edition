@@ -454,5 +454,22 @@
     "empty_action": "Buka Kualitas Koneksi",
     "error_title": "Modem tidak dapat dijangkau",
     "error_description": "Status modem tidak dapat dibaca, jadi belum ada data kualitas yang bisa ditampilkan."
+  },
+  "yandex_speedtest": {
+    "provider": "Test provider",
+    "title": "Yandex Internetometer",
+    "description": "Unofficial measurement via Yandex CDN directly from the modem (HTTPS).",
+    "jitter": "Jitter",
+    "phase_idle": "Ready",
+    "phase_prepare": "Selecting servers",
+    "phase_download": "Measuring download",
+    "phase_upload": "Measuring upload",
+    "phase_latency": "Measuring latency",
+    "phase_complete": "Completed",
+    "phase_error": "Test failed",
+    "current": "Current speed",
+    "resource_limited": "Modem resources may limit this result.",
+    "failed": "Measurement unavailable",
+    "stop": "Stop test"
   }
 }

@@ -32,6 +32,7 @@ import {
   transitionEmphasized,
 } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { YandexSpeedtestPanel } from "./yandex-speedtest-panel";
 import {
   LIVE_INTERVAL_MS,
   useSpeedtest,
@@ -1040,6 +1041,7 @@ function resolveBodyMode(
 
 export function SpeedtestDialog({ open, onOpenChange }: SpeedtestDialogProps) {
   const { t } = useTranslation("dashboard");
+  const [provider, setProvider] = React.useState<"yandex" | "ookla">("yandex");
   const {
     isAvailable,
     phase,
@@ -1062,11 +1064,11 @@ export function SpeedtestDialog({ open, onOpenChange }: SpeedtestDialogProps) {
 
   // On open: re-attach to any run already in flight, and refresh the list.
   React.useEffect(() => {
-    if (open) {
+    if (open && provider === "ookla") {
       refreshStatus();
       fetchServers();
     }
-  }, [open, refreshStatus, fetchServers]);
+  }, [open, provider, refreshStatus, fetchServers]);
 
   const mode = resolveBodyMode(phase, result, isAvailable);
 
@@ -1138,7 +1140,7 @@ export function SpeedtestDialog({ open, onOpenChange }: SpeedtestDialogProps) {
           <DialogTitle className="text-base font-semibold">
             {t("speedtest.title")}
           </DialogTitle>
-          {isRunning ? (
+          {provider === "ookla" && isRunning ? (
             <Badge variant="info" className="gap-1.5">
               <MaterialSymbol
                 name="progress_activity"
@@ -1159,6 +1161,12 @@ export function SpeedtestDialog({ open, onOpenChange }: SpeedtestDialogProps) {
           </DialogClose>
         </DialogHeader>
 
+        <div role="group" aria-label={t("yandex_speedtest.provider")} className="grid grid-cols-2 gap-2">
+          {(["yandex", "ookla"] as const).map((id) => (
+            <button key={id} type="button" aria-pressed={provider === id} onClick={() => setProvider(id)} className={cn("rounded-pill px-3 py-2 text-sm font-medium", provider === id ? "bg-primary text-primary-foreground" : "bg-surface-container text-on-surface")}>{id === "yandex" ? t("yandex_speedtest.title") : "Ookla Speedtest"}</button>
+          ))}
+        </div>
+        {provider === "yandex" ? <YandexSpeedtestPanel open={open} /> : <>
         {showChips ? <StepChips phase={phase} failedAt={failedAt} /> : null}
 
         {/* Phase swaps ride the emphasized curve. `mode="wait"` keeps the two
@@ -1238,6 +1246,7 @@ export function SpeedtestDialog({ open, onOpenChange }: SpeedtestDialogProps) {
             ) : null}
           </motion.div>
         </AnimatePresence>
+        </>}
       </DialogContent>
     </Dialog>
   );

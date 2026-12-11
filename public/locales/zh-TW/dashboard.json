@@ -454,5 +454,22 @@
     "empty_action": "開啟連線質量",
     "error_title": "無法連線至數據機",
     "error_description": "無法讀取數據機狀態，因此沒有品質讀數可顯示。"
+  },
+  "yandex_speedtest": {
+    "provider": "Test provider",
+    "title": "Yandex Internetometer",
+    "description": "Unofficial measurement via Yandex CDN directly from the modem (HTTPS).",
+    "jitter": "Jitter",
+    "phase_idle": "Ready",
+    "phase_prepare": "Selecting servers",
+    "phase_download": "Measuring download",
+    "phase_upload": "Measuring upload",
+    "phase_latency": "Measuring latency",
+    "phase_complete": "Completed",
+    "phase_error": "Test failed",
+    "current": "Current speed",
+    "resource_limited": "Modem resources may limit this result.",
+    "failed": "Measurement unavailable",
+    "stop": "Stop test"
   }
 }

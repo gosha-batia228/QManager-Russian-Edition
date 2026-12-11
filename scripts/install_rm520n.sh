@@ -1184,8 +1184,11 @@ install_speedtest_cli() {
     # 120s bound: a hung TCP connection on a marginal cellular link must not
     # stall an OTA indefinitely now that this runs on every upgrade.
     rm -f /tmp/speedtest.tgz
-    if ! dl_get_pinned "$speedtest_url" /tmp/speedtest.tgz "$speedtest_sha256" 120 2>/dev/null; then
-        warn "speedtest CLI download failed or did not verify (optional — requires internet)"
+    local local_archive="/usrdata/root/bin/ookla-speedtest-1.2.0-linux-armhf.tgz"
+    if [ -f "$local_archive" ] && [ ! -L "$local_archive" ] && [ "$(sha256sum "$local_archive" | cut -d ' ' -f1)" = "$speedtest_sha256" ]; then
+        cp "$local_archive" /tmp/speedtest.tgz || return 0
+    elif ! dl_get_pinned "$speedtest_url" /tmp/speedtest.tgz "$speedtest_sha256" 120 2>/dev/null; then
+        warn "Ookla optional: place verified official archive in /usrdata/root/bin/ookla-speedtest-1.2.0-linux-armhf.tgz and rerun installer"
         return 0
     fi
 

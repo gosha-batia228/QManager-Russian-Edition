@@ -54,6 +54,13 @@ if ! command -v speedtest >/dev/null 2>&1; then
     exit 0
 fi
 
+. /usr/lib/qmanager/speedtest_gate.sh
+speedtest_gate || { cgi_error "already_running" "A speedtest is already in progress"; exit 0; }
+if [ -x /usr/bin/qmanager_yandex-internetometer ] && [ -d /tmp/qmanager-yandex-speedtest ] && [ ! -L /tmp/qmanager-yandex-speedtest ] && [ -O /tmp/qmanager-yandex-speedtest ]; then
+    if /usr/bin/qmanager_yandex-internetometer status 8>&- | jq -e '.running == true' >/dev/null; then
+        cgi_error "already_running" "A speedtest is already in progress"; exit 0
+    fi
+fi
 # --- Check: already running? -------------------------------------------------
 if [ -f "$PID_FILE" ]; then
     OLD_PID=$(cat "$PID_FILE" 2>/dev/null)
@@ -102,8 +109,6 @@ export TERM="${TERM:-xterm}"
 export HOSTNAME="${HOSTNAME:-$(cat /proc/sys/kernel/hostname 2>/dev/null || echo localhost)}"
 export PATH="/usr/sbin:/usr/bin:/sbin:/bin:${PATH}"
 
-# Dump environment for debugging (safe to remove once confirmed working)
-env > /tmp/qmanager_speedtest_env 2>&1
 
 # Write our PID so the status CGI can track us
 echo $$ > /tmp/qmanager_speedtest.pid
@@ -133,7 +138,7 @@ chmod +x "$WRAPPER_SCRIPT"
 # --- Launch in a new session -------------------------------------------------
 # setsid detaches from uhttpd's process group so the test survives CGI exit.
 # Detach via subshell (pure POSIX, no setsid needed)
-( "$WRAPPER_SCRIPT" </dev/null >/dev/null 2>&1 & )
+( "$WRAPPER_SCRIPT" 8>&- </dev/null >/dev/null 2>&1 & )
 
 # Give the wrapper time to source profile, start, and write PID
 sleep 0.8

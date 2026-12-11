@@ -454,5 +454,22 @@
     "empty_action": "打开连接质量",
     "error_title": "无法连接调制解调器",
     "error_description": "无法读取调制解调器状态，因此没有质量读数可显示。"
+  },
+  "yandex_speedtest": {
+    "provider": "Test provider",
+    "title": "Yandex Internetometer",
+    "description": "Unofficial measurement via Yandex CDN directly from the modem (HTTPS).",
+    "jitter": "Jitter",
+    "phase_idle": "Ready",
+    "phase_prepare": "Selecting servers",
+    "phase_download": "Measuring download",
+    "phase_upload": "Measuring upload",
+    "phase_latency": "Measuring latency",
+    "phase_complete": "Completed",
+    "phase_error": "Test failed",
+    "current": "Current speed",
+    "resource_limited": "Modem resources may limit this result.",
+    "failed": "Measurement unavailable",
+    "stop": "Stop test"
   }
 }
