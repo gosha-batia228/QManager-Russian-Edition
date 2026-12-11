@@ -8,16 +8,18 @@ import { StepNetworkMode } from "./steps/step-network-mode";
 import { StepConnection } from "./steps/step-connection";
 import { StepBandLocking } from "./steps/step-band-locking";
 import { StepWebPort } from "./steps/step-web-port";
+import { StepIpPassthrough } from "./steps/step-ip-passthrough";
 import { StepDone } from "./steps/step-done";
 import type { PendingMove } from "@/lib/web-port";
 
-// Steps: 1 Welcome, 2 Password (required), 3 Network mode, 4 Connection, 5 Bands, 6 Web port, 7 Done.
+// Steps: 1 Welcome, 2 Password (required), 3 Network mode, 4 Connection, 5 Bands, 6 Web port, 7 IP passthrough, 8 Done.
 // Steps 3-6 are skippable; each registers the submit fn the shell's Continue calls.
 
 type AsyncVoidFn = () => Promise<void>;
 type SyncVoidFn = () => void;
 
 export function OnboardingWizard() {
+  const [ipptRequested, setIpptRequested] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [passwordValid, setPasswordValid] = useState(false);
@@ -110,7 +112,8 @@ export function OnboardingWizard() {
         />
       )}
 
-      {currentStep === 7 && <StepDone movedOrigin={movedOrigin} />}
+      {currentStep === 7 && <StepIpPassthrough selected={ipptRequested} onSelect={setIpptRequested} />}
+      {currentStep === 8 && <StepDone movedOrigin={movedOrigin} ipptRequested={ipptRequested} />}
     </OnboardingShell>
   );
 }

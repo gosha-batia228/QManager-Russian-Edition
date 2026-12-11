@@ -17,7 +17,8 @@
     "aria_progressbar_label": "Step {{step}} of {{total}}",
     "footer_branding": "QManager — Quectel Modem Management",
     "label_required": "Required",
-    "error_unreachable": "Couldn't reach the modem."
+    "error_unreachable": "Couldn't reach the modem.",
+    "step_label_ip_passthrough": "IP passthrough"
   },
   "welcome": {
     "main_title": "Your modem,\nintelligently managed.",
@@ -139,5 +140,15 @@
     "toast_back_on": "The new port didn't start, so QManager went back to {{origin}}.",
     "toast_timeout": "The port change hasn't finished yet, so reload this page in a moment.",
     "opening": "Opening on the new port…"
+  },
+  "ip_passthrough": {
+    "heading": "Enable Ethernet IP passthrough?",
+    "description": "IP passthrough hands the IP address assigned by your mobile operator directly to your router’s WAN port. Your router manages the home network while the modem provides mobile connectivity.",
+    "enable": "Configure IP passthrough",
+    "enable_detail": "Recommended for a separate router with Ethernet WAN.",
+    "keep": "Keep current mode",
+    "keep_detail": "Do not change the modem’s network settings.",
+    "warning": "Changing modes may temporarily interrupt internet and modem access. After setup, the passthrough settings page opens for separate confirmation.",
+    "open_settings": "Open IP passthrough settings"
   }
 }

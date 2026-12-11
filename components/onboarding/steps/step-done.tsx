@@ -42,7 +42,7 @@ function confettiColors(): string[] {
   }
 }
 
-export function StepDone({ movedOrigin = null }: { movedOrigin?: PendingMove | null }) {
+export function StepDone({ movedOrigin = null, ipptRequested = false }: { movedOrigin?: PendingMove | null; ipptRequested?: boolean }) {
   const { t } = useTranslation("onboarding");
   const [opening, setOpening] = useState(false);
   // Set after a failed move: the next click opens the dashboard where QManager actually is.
@@ -112,16 +112,17 @@ export function StepDone({ movedOrigin = null }: { movedOrigin?: PendingMove | n
   }, []);
 
   // After a port move the dashboard opens on the new origin once it answers.
+  const destination = ipptRequested ? "/local-network/ip-passthrough/" : "/dashboard/";
   const goToDashboard = async () => {
     if (!movedOrigin || stayHref) {
-      window.location.href = stayHref ?? "/dashboard/";
+      window.location.href = stayHref ?? destination;
       return;
     }
     setOpening(true);
     followAbortRef.current?.abort();
     const ctrl = new AbortController();
     followAbortRef.current = ctrl;
-    const outcome = await followMove(movedOrigin.origin, "/dashboard/", {
+    const outcome = await followMove(movedOrigin.origin, destination, {
       startedAt: movedOrigin.startedAt,
       signal: ctrl.signal,
     });
@@ -129,11 +130,11 @@ export function StepDone({ movedOrigin = null }: { movedOrigin?: PendingMove | n
     // Stay on Done so the failure toast is read; the next click opens the dashboard.
     setOpening(false);
     if (outcome.kind === "rolled_back" && outcome.origin !== window.location.origin) {
-      setStayHref(`${outcome.origin}/dashboard/`);
+      setStayHref(`${outcome.origin}${destination}`);
       toast.error(t("web_port.toast_back_on", { origin: outcome.origin }));
       return;
     }
-    setStayHref("/dashboard/");
+    setStayHref(destination);
     toast.error(
       t(outcome.kind === "timeout" ? "web_port.toast_timeout" : "web_port.toast_unreachable"),
     );
@@ -179,7 +180,7 @@ export function StepDone({ movedOrigin = null }: { movedOrigin?: PendingMove | n
         size="action"
       >
         {opening && <Spinner className="size-4" />}
-        {opening ? t("web_port.opening") : t("done.button_dashboard")}
+        {opening ? t("web_port.opening") : t(ipptRequested ? "ip_passthrough.open_settings" : "done.button_dashboard")}
       </Button>
     </div>
   );

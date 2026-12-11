@@ -20,6 +20,7 @@ const STEP_LABEL_KEYS = [
   "step_label_connection",
   "step_label_band_preferences",
   "step_label_web_port",
+  "step_label_ip_passthrough",
   "step_label_complete",
 ] as const;
 

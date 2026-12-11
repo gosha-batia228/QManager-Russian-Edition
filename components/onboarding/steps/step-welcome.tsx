@@ -44,6 +44,7 @@ export function StepWelcome() {
         <StepPreviewItem label={t("welcome.step_preview_apn_sim")} />
         <StepPreviewItem label={t("welcome.step_preview_band_preferences")} />
         <StepPreviewItem label={t("welcome.step_preview_web_port")} />
+        <StepPreviewItem label={t("shell.step_label_ip_passthrough")} />
       </motion.ul>
     </div>
   );
