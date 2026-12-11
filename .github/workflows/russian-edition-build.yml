@@ -16,8 +16,8 @@ jobs:
           go-version: 'stable'
       - run: bun install --frozen-lockfile
       - run: bun run i18n:check
-      - run: bunx tsc --noEmit
       - run: bun run build
+      - run: bunx tsc --noEmit
       - run: bun run package
       - run: cd qmanager-build && sha256sum -c sha256sum.txt
       - uses: actions/upload-artifact@v4
@@ -27,3 +27,27 @@ jobs:
             qmanager-build/qmanager.tar.gz
             qmanager-build/sha256sum.txt
           if-no-files-found: error
+  prerelease:
+    needs: build
+    if: github.repository == 'gosha-batia228/QManager-Russian-Edition'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: qmanager-russian-edition
+          path: release
+      - name: Publish verified test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum -c sha256sum.txt
+          tag=$(node -p "require('../package.json').version")
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite it."
+            exit 0
+          fi
+          gh release create "$tag" qmanager.tar.gz sha256sum.txt --target "$GITHUB_SHA" --prerelease --title "QManager Russian Edition $tag" --notes "Тестовый релиз на базе QManager Extended v0.1.19-eu.6. Встроенный русский язык, единый AT-терминал, локализованные события и журнал активности, уточнённый статус шлюза LAN. Сборка и контрольная сумма проверены автоматически. Перед стабильным релизом требуется проверка на реальном модеме."
