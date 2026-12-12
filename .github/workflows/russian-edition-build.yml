@@ -16,6 +16,7 @@ jobs:
           go-version: 'stable'
       - run: bun install --frozen-lockfile
       - run: sh scripts-dev/test-ippt-safe.sh
+      - run: sh scripts-dev/test-ippt-boot.sh
       - run: bun run i18n:check
       - run: bun run build
       - run: bunx tsc --noEmit
@@ -51,4 +52,4 @@ jobs:
             echo "Release already exists; refusing to overwrite it."
             exit 0
           fi
-          gh release create "$tag" qmanager.tar.gz sha256sum.txt --target "$GITHUB_SHA" --prerelease --title "QManager Russian Edition $tag" --notes "Улучшена русская локализация: добавлены 232 формы множественного числа и более 120 шаблонов системных сообщений; копирование журнала учитывает язык интерфейса. Удалена страница внешних оповещений, заблокирована отправка мониторинговых SMS, исключены настройки оповещений из резервного копирования. SMS-центр, eSIM, история обрывов, контроль температуры и сторожевой таймер сохранены. Прежние удаления Traffic Engine, интеграции Tailscale, мониторинга сайтов, ботов и замера скорости сохранены. Редкие диагностические сообщения могут оставаться английскими. Требуется проверка на реальном модеме."
+          gh release create "$tag" qmanager.tar.gz sha256sum.txt --target "$GITHUB_SHA" --prerelease --title "QManager Russian Edition $tag" --notes "Исправлено восстановление Ethernet IP Passthrough после одновременного включения модема и роутера, в том числе при статическом IP оператора. После появления WAN IPv4 проверяются действующие правила MPDN, NAT и состояние соединения. Если роутер не отвечает на операторском IP, выполняется одна краткая переинициализация Ethernet для обновления DHCP. При доступном роутере переподключение пропускается. Повторные срабатывания при перезапуске poller исключены; настройки IP Passthrough и NAT не меняются. Сохранены изменения ru.6. Сборка предварительная: требуется проверка холодного запуска на реальном модеме."

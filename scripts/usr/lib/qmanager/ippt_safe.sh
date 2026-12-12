@@ -76,3 +76,51 @@ ippt_apply() {
     fi
     ippt_verify "$wanted"
 }
+
+# Once per OS boot, refresh the downstream DHCP client only if no live ARP reply
+# proves it already holds the carrier address. All modem operations are read-only.
+# The caller may retry an unsuccessful readiness check, but never a link cycle.
+ippt_boot_renew() (
+    local carrier="$1" marker="$2" eth="$3" bridge="$4" state_dir="$5" raw current state pid flag
+    [ ! -e "$marker" ] || { echo already; return 0; }
+    [ -d "$state_dir" ] && [ ! -L "$state_dir" ] || return 1
+    exec 8>"$state_dir/lock" || return 1
+    flock -n 8 || return 1
+    [ ! -e "$marker" ] || { echo already; return 0; }
+    state=$(cat "$state_dir/state" 2>/dev/null) || state=idle
+    case "$state" in applying|awaiting_confirmation|rollback_failed) return 1 ;; esac
+    [ ! -e "$state_dir/previous" ] || return 1
+    for flag in /tmp/qmanager_update.pid /tmp/qmanager_config_restore.pid; do
+        pid=$(cat "$flag" 2>/dev/null) || continue
+        case "$pid" in ""|*[!0-9]*) continue ;; esac
+        [ ! -d "/proc/$pid" ] || return 1
+    done
+    ippt_read && [ "$IPPT_MODE" = eth ] && [ "$IPPT_NAT" = 1 ] || return 1
+    [ "$(ippt_active)" = active ] || return 1
+    raw=$(ippt_at 'AT+CGPADDR=1') || return 1
+    current=$(printf '%s\n' "$raw" | sed -n 's/^+CGPADDR: 1,"\([0-9.]*\)"$/\1/p')
+    [ "$current" = "$carrier" ] || return 1
+    ip link show dev "$eth" 2>/dev/null | grep -q 'LOWER_UP' || return 1
+    [ -n "$(ip -4 -o addr show dev "$bridge" 2>/dev/null)" ] || return 1
+    # Never refresh a working link merely because the poller has restarted.
+    if { command -v arping >/dev/null 2>&1 && arping -c 1 -w 2 -I "$bridge" "$carrier" >/dev/null 2>&1; } || ping -c 1 -W 2 -I "$bridge" "$carrier" >/dev/null 2>&1; then
+        (umask 077; : > "$marker") || return 1
+        echo already
+        return 0
+    fi
+    # Record the attempt before touching the link, even if link-up later fails.
+    (umask 077; : > "$marker") || return 1
+    # Best-effort restoration even if the worker is interrupted.
+    trap 'ip link set "$eth" up >/dev/null 2>&1 || :' EXIT
+    trap 'exit 1' HUP INT TERM
+    if ip link set "$eth" down >/dev/null 2>&1; then
+        sleep 3
+        if ip link set "$eth" up >/dev/null 2>&1; then
+            trap - EXIT HUP INT TERM
+            echo renewed
+            return 0
+        fi
+    fi
+    echo failed
+    return 1
+)

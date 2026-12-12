@@ -18,6 +18,9 @@ _WATCH_LOADED=1
 : "${WT_IPT:=/usr/sbin/iptables}"
 : "${WT_IP_URLS:=https://api.ipify.org https://ipv4.icanhazip.com}"
 : "${WT_IPPT_LAST:=/etc/qmanager/ippt_last_ip}"
+: "${WT_IPPT_BOOT_MARKER:=/run/qmanager-ippt-boot-renewed}"
+: "${WT_IPPT_SAFE_LIB:=/usr/lib/qmanager/ippt_safe.sh}"
+: "${WT_IPPT_STATE_DIR:=/etc/qmanager-secrets/ippt-safe}"
 : "${WT_ETH_IF:=eth0}"
 WT_ROAM_CHAIN="QMANAGER_ROAM"
 WT_ROAM_EVERY=120
@@ -36,6 +39,7 @@ _wt_roam_next=0; _wt_roam_state=unknown; _wt_roam_pending=""; _wt_roam_since=0
 _wt_ip_next=0; _wt_ip_wan=""; _wt_ip_public=""; _wt_ip_seen=0
 _wt_rm_next=0; _wt_rm_last=""; _wt_rm_force=0; _wt_rm_cert=0
 _wt_ippt_on=true; _wt_ippt_ip=""; _wt_ippt_due=0; _wt_ippt_last_renew=-100000
+_wt_ippt_boot_ip=""; _wt_ippt_boot_due=0
 _wt_rt_on=true; _wt_rt_addr=""; _wt_rt_next=0; _wt_rt_seen=-1; _wt_rt_fails=0
 _wt_rt_state=unknown; _wt_rt_since=0; _wt_rt_target=""; _wt_up_now=0
 _wt_rt_hold=0; _wt_lan_sig=""; _wt_lan_next=0
@@ -494,7 +498,31 @@ _wt_check_ippt() {
     local ip="${t2_wan_ipv4:-}" last=""
     [ "$_wt_ippt_on" = "true" ] && [ "${boot_ippt_mode:-}" = "eth" ] || return 0
     _wt_ippt_lan_watch "$1"
-    case "$ip" in ''|0.0.0.0|*[!0-9.]*) return 0 ;; esac
+    case "$ip" in ''|0.0.0.0|*[!0-9.]*) _wt_ippt_boot_ip=""; return 0 ;; esac
+    # A fixed carrier IP can be identical across boots while the router still
+    # holds the modem's early LAN DHCP lease. /run is volatile across OS boots,
+    # but survives a restart of the poller.
+    if [ ! -e "$WT_IPPT_BOOT_MARKER" ]; then
+        local result
+        if [ "$ip" != "$_wt_ippt_boot_ip" ]; then
+            _wt_ippt_boot_ip="$ip"; _wt_ippt_boot_due=$(($1 + 20))
+        fi
+        [ "$1" -ge "$_wt_ippt_boot_due" ] || return 0
+        _wt_ippt_boot_due=$(($1 + 30))
+        [ "${modem_reachable:-true}" = true ] || return 0
+        [ -f "$WT_IPPT_SAFE_LIB" ] || return 0
+        result=$( . "$WT_IPPT_SAFE_LIB"; ippt_boot_renew "$ip" "$WT_IPPT_BOOT_MARKER" "$WT_ETH_IF" "$WT_LAN_IF" "$WT_IPPT_STATE_DIR" ) || :
+        if [ -e "$WT_IPPT_BOOT_MARKER" ]; then
+            _wt_ippt_ip="$ip"; _wt_ippt_due=0; _wt_ippt_last_renew="$1"
+            _wt_rt_fails=0; _wt_rt_hold=$(($1 + 180))
+            [ "$(cat "$WT_IPPT_LAST" 2>/dev/null)" = "$ip" ] || printf '%s\n' "$ip" | qm_replace "$WT_IPPT_LAST"
+            case "$result" in
+                renewed) command -v log_info >/dev/null && log_info "IP Passthrough: Ethernet refreshed after boot" ;;
+                failed) command -v log_info >/dev/null && log_info "IP Passthrough: Ethernet refresh failed; no automatic retry this boot" ;;
+            esac
+        fi
+        return 0
+    fi
     if [ -z "$_wt_ippt_ip" ]; then
         # First reading since the poller started: compare with the address before the restart.
         [ -f "$WT_IPPT_LAST" ] && read -r last < "$WT_IPPT_LAST" 2>/dev/null

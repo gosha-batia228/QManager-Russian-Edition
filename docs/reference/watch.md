@@ -29,10 +29,11 @@ The poller sources `usr/lib/qmanager/watch.sh` and calls `watch_check` every cyc
 ## IP Passthrough: router renew
 
 - `_wt_check_ippt` (watch.sh), only when the boot query found Ethernet IP Passthrough (`boot_ippt_mode = eth`) and `watch.json .ippt.renew` is not `false`.
-- Compares the poller's `t2_wan_ipv4` (Tier 2, `AT+QMAP="WWAN"`) with the last value; the first reading after a poller start is compared with `/etc/qmanager/ippt_last_ip` (written only on change), so a modem reboot that brings a new carrier IP is caught too.
+- Cold boot: after a stable carrier IPv4 has been observed for 20 s, verify the live automatic Ethernet rule, NAT=1, active MPDN session, matching `AT+CGPADDR=1`, and Ethernet/bridge availability. Skip a renew if a live ARP or ICMP reply from the carrier address proves the router already owns it. Otherwise cycle the Ethernet link once, even when the carrier IP is static and unchanged. The volatile `/run/qmanager-ippt-boot-renewed` marker prevents repeat cycles on poller restart. Readiness failures retry no faster than 30 s; link-cycle attempts are never retried in the same boot. The boot check shares the safe IPPT transaction lock and skips active updates/restores. No AT settings are written.
+- After this boot check, compares the poller's `t2_wan_ipv4` (Tier 2, `AT+QMAP="WWAN"`) with the last value; the first reading after a poller restart is compared with `/etc/qmanager/ippt_last_ip`.
 - On a change: 20 s later `eth0` is set down and up again (3 s, in the background) so the router renews its DHCP lease and takes the new address. At most once per 10 minutes; a change inside that window is postponed to the end of it, not dropped.
 - Event `public_ip_changed` (info); alert through the `ip_change` routing (off by default).
-- No AT command, no fork in the steady state (string compare per cycle).
+- No extra AT command in the steady state (string compare per cycle). The boot readiness check uses read-only AT queries.
 
 ## Router behind the modem
 
